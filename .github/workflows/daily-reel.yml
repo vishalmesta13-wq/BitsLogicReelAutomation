@@ -45,6 +45,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ ! -f data/hook-bank.json ]]; then
+            echo "No reel has been scheduled yet; hook history was not changed."
+            exit 0
+          fi
           git add data/hook-bank.json
           git diff --cached --quiet || git commit -m "chore: record scheduled reel hook"
           git push
