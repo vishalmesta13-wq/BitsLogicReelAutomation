@@ -37,7 +37,7 @@ For a simple reel made from one background image or video, an audio track, and o
 To render a reel on GitHub-hosted machines and download the MP4, follow [`GITHUB_ACTIONS_RENDER.md`](GITHUB_ACTIONS_RENDER.md). This runs the existing renderer with media files stored in the repository.
 
 
-## Entire Workflow Diagram
+## Daily YouTube Automation\n\nFor the GitHub-hosted daily Shorts workflow, configure the two required GitHub Actions secrets by following [DAILY_REEL_SETUP.md](DAILY_REEL_SETUP.md). It is separate from the companion-project pipeline described below.\n\n## Entire Workflow Diagram
 
 ```mermaid
 flowchart TD
