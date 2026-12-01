@@ -77,7 +77,7 @@ def previous_hooks(bank: dict) -> list[str]:
 def generate_script(bank: dict) -> tuple[dict, list[str]]:
     client = Anthropic(api_key=require_env("ANTHROPIC_API_KEY"))
     hooks = previous_hooks(bank)
-    model = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929")
+    model = os.getenv("ANTHROPIC_MODEL") or "claude-sonnet-4-5-20250929"
     system = (
         "You produce accurate, engaging vertical-video scripts for Bitsnlogic. "
         "Research every factual claim using web search. Prefer official or primary sources. "
@@ -200,7 +200,7 @@ def main() -> int:
         script_path.write_text(item["narration"], encoding="utf-8")
         make_background(item["title"], background_path)
 
-        voice = os.getenv("EDGE_TTS_VOICE", "en-IN-PrabhatNeural")
+        voice = os.getenv("EDGE_TTS_VOICE") or "en-IN-PrabhatNeural"
         subprocess.run(
             ["edge-tts", "--voice", voice, "--file", str(script_path),
              "--write-media", str(audio_path), "--write-subtitles", str(captions_path),
