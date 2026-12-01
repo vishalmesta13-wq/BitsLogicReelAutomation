@@ -1,6 +1,6 @@
 # Daily YouTube Reel Setup
 
-This workflow uses GitHub Actions to make one vertical Bitsnlogic Short, upload it to the configured YouTube channel, and schedule it using `publish.postTime` in `config.json`. It uses web research to write a 170–210 word narration, Edge TTS for voice and captions, the existing FFmpeg renderer, and a generated title background. The schedule is 23:30 India time so it can prepare the next midnight publishing slot. It honors `publish.notBefore`.
+This workflow uses GitHub Actions to make one vertical Bitsnlogic Short, upload it to the configured YouTube channel, and schedule it using `publish.postTime` in `config.json`. It uses web research to write a 170–210 word narration, Edge TTS for voice and captions, the existing FFmpeg renderer, and a generated title background. The daily workflow runs at 3:30 PM India time and schedules publication for 6:00 PM India time. It honors `publish.notBefore`.
 
 ## Add the required GitHub secrets
 
@@ -18,7 +18,7 @@ Optional repository variables under **Settings → Secrets and variables → Act
 
 ## Start a run
 
-Open **Actions → Daily Bitsnlogic YouTube Short → Run workflow** for a manual run. After secrets are valid, the daily schedule runs at about 23:30 India time. The uploaded video is scheduled privately for the next configured publishing time; YouTube makes it public at that time. The MP4 is available under the run's **Artifacts** for seven days.
+Open **Actions → Daily Bitsnlogic YouTube Short → Run workflow** for a manual run. After secrets are valid, the daily workflow runs at about 3:30 PM India time. The uploaded video is scheduled privately for 6:00 PM India time; YouTube makes it public at that time. The MP4 is available under the run's **Artifacts** for seven days.
 
 Google may restrict uploads from an unverified API project to private videos. Confirm the channel and publishing status in YouTube Studio during the first run.
 
