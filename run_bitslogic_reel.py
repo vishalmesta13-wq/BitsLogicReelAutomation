@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Generate, render, and schedule one researched Bitsnlogic YouTube Short."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from datetime import date, datetime, time, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from anthropic import Anthropic
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
+from PIL import Image, ImageDraw, ImageFont
+
+from render_reel import render_reel_ffmpeg
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+LOCAL_TZ = ZoneInfo("Asia/Kolkata")
+YOUTUBE_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+
+
+def require_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Missing GitHub Actions secret/environment variable: {name}")
+    return value
+
+
+def next_publish_time(now: datetime) -> datetime:
+    post_time = time.fromisoformat(CONFIG.get("publish", {}).get("postTime", "00:00"))
+    local_now = now.astimezone(LOCAL_TZ)
+    target = datetime.combine(local_now.date(), post_time, LOCAL_TZ)
+    if target <= local_now + timedelta(minutes=10):
+        target += timedelta(days=1)
+    not_before = date.fromisoformat(CONFIG.get("publish", {}).get("notBefore", "2000-01-01"))
+    if target.date() < not_before:
+        target = datetime.combine(not_before, post_time, LOCAL_TZ)
+        if target <= local_now + timedelta(minutes=10):
+            target += timedelta(days=1)
+    return target
+
+
+def load_hook_bank() -> dict:
+    path = ROOT / "data" / "hook-bank.json"
+    if not path.exists():
+        return {"used": []}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"{path} is not valid JSON; fix it before running.") from exc
+    if isinstance(data, list):
+        return {"used": data}
+    if not isinstance(data, dict):
+        raise RuntimeError("data/hook-bank.json must contain a JSON object or array.")
+    data.setdefault("used", [])
+    return data
+
+
+def previous_hooks(bank: dict) -> list[str]:
+    hooks = []
+    for item in bank.get("used", []):
+        if isinstance(item, str):
+            hooks.append(item)
+        elif isinstance(item, dict) and item.get("hook"):
+            hooks.append(str(item["hook"]))
+    return hooks[-100:]
+
+
+def generate_script(bank: dict) -> tuple[dict, list[str]]:
+    client = Anthropic(api_key=require_env("ANTHROPIC_API_KEY"))
+    hooks = previous_hooks(bank)
+    model = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929")
+    system = (
+        "You produce accurate, engaging vertical-video scripts for Bitsnlogic. "
+        "Research every factual claim using web search. Prefer official or primary sources. "
+        "Never invent facts, quotes, dates, or source URLs. Keep language clear for non-engineers."
+    )
+    prompt = f"""
+Create one YouTube Short for this channel.
+Niche: {CONFIG['niche']}
+Audience: {CONFIG['audience']}
+Target: {CONFIG['script']['targetSeconds']} seconds; {CONFIG['script']['minWords']}-{CONFIG['script']['maxWords']} spoken words.
+Choose a distinct topic in everyday technology. Do not reuse these recent opening hooks:
+{json.dumps(hooks, ensure_ascii=False)}
+
+Use web search before writing. Return only a JSON object with keys:
+topic, hook, title, narration, description, tags.
+- hook is the first spoken sentence.
+- narration is natural spoken English and within the word range.
+- title is concise and accurate; no misleading claims.
+- description includes a short source list with URLs from your research.
+- tags is an array of up to 8 short tags.
+"""
+    response = client.messages.create(
+        model=model,
+        max_tokens=1800,
+        system=system,
+        tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}],
+        messages=[{"role": "user", "content": prompt}],
+    )
+    raw = "\n".join(
+        block.text for block in response.content
+        if getattr(block, "type", "") == "text"
+    ).strip()
+    raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw, flags=re.I)
+    match = re.search(r"\{.*\}", raw, flags=re.S)
+    if not match:
+        raise RuntimeError("The content model did not return the required JSON object.")
+    item = json.loads(match.group(0))
+    required = ("topic", "hook", "title", "narration", "description", "tags")
+    if any(not item.get(key) for key in required):
+        raise RuntimeError("Generated content is missing one or more required fields.")
+    if not isinstance(item["tags"], list):
+        raise RuntimeError("Generated tags must be a JSON array.")
+    words = re.findall(r"\b[\w’'-]+\b", item["narration"])
+    low, high = CONFIG["script"]["minWords"], CONFIG["script"]["maxWords"]
+    if not low <= len(words) <= high:
+        raise RuntimeError(f"Generated narration has {len(words)} words; expected {low}-{high}.")
+    if item["hook"].strip().casefold() in {hook.casefold() for hook in hooks}:
+        raise RuntimeError("The model repeated a recent hook; refusing this run.")
+    source_urls = sorted(set(re.findall(r"https?://[^\s)\]>]+", item["description"])))
+    if not source_urls:
+        raise RuntimeError("No source URLs were included; refusing to publish an unsourced script.")
+    item["tags"] = [str(tag)[:30] for tag in item["tags"][:8]]
+    return item, source_urls
+
+
+def make_background(title: str, output: Path) -> None:
+    width, height = 1080, 1920
+    image = Image.new("RGB", (width, height))
+    pixels = image.load()
+    for y in range(height):
+        for x in range(width):
+            glow = max(0, 1 - (((x - 250) / 850) ** 2 + ((y - 480) / 950) ** 2) ** 0.5)
+            pixels[x, y] = (int(7 + 13 * glow), int(15 + 43 * glow), int(34 + 77 * glow))
+    draw = ImageDraw.Draw(image, "RGBA")
+    for radius in range(170, 600, 70):
+        draw.ellipse((width - radius, 190 - radius, width + radius, 190 + radius),
+                     outline=(59, 190, 248, 42), width=3)
+    draw.rounded_rectangle((70, 720, 1010, 1220), radius=48,
+                           fill=(8, 17, 34, 225), outline=(56, 189, 248, 190), width=4)
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    font = ImageFont.truetype(font_path, 62)
+    lines, current = [], ""
+    for word in title.split():
+        candidate = (current + " " + word).strip()
+        if draw.textbbox((0, 0), candidate, font=font)[2] < 830:
+            current = candidate
+        else:
+            if current:
+                lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    y = 830
+    for line in lines[:5]:
+        box = draw.textbbox((0, 0), line, font=font)
+        draw.text(((width - (box[2] - box[0])) / 2, y), line, font=font,
+                  fill=(243, 248, 255, 255), stroke_width=1, stroke_fill=(7, 15, 30, 255))
+        y += 84
+    small = ImageFont.truetype(font_path, 34)
+    draw.text((84, 1280), "BITSNLOGIC  •  TECH, MADE SIMPLE", font=small,
+              fill=(56, 189, 248, 255))
+    image.save(output, format="PNG")
+
+
+def youtube_service():
+    token_json = json.loads(require_env("YOUTUBE_TOKEN_JSON"))
+    credentials = Credentials.from_authorized_user_info(token_json, scopes=YOUTUBE_SCOPES)
+    if credentials.expired and credentials.refresh_token:
+        credentials.refresh(Request())
+    if not credentials.valid:
+        raise RuntimeError("YouTube token is invalid or expired; re-authorize it, then update the GitHub secret.")
+    return build("youtube", "v3", credentials=credentials, cache_discovery=False)
+
+
+def main() -> int:
+    now = datetime.now(timezone.utc)
+    publish_at_local = next_publish_time(now)
+    publish_at_utc = publish_at_local.astimezone(timezone.utc)
+    print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.")
+    bank = load_hook_bank()
+    item, source_urls = generate_script(bank)
+    print(f"Generated topic: {item['topic']}")
+
+    with tempfile.TemporaryDirectory(prefix="bitslogic-reel-") as temp:
+        temp_dir = Path(temp)
+        script_path = temp_dir / "narration.txt"
+        audio_path = temp_dir / "narration.mp3"
+        captions_path = temp_dir / "captions.srt"
+        background_path = temp_dir / "background.png"
+        script_path.write_text(item["narration"], encoding="utf-8")
+        make_background(item["title"], background_path)
+
+        voice = os.getenv("EDGE_TTS_VOICE", "en-IN-PrabhatNeural")
+        subprocess.run(
+            ["edge-tts", "--voice", voice, "--file", str(script_path),
+             "--write-media", str(audio_path), "--write-subtitles", str(captions_path),
+             "--no-progress"],
+            check=True,
+        )
+        output_dir = ROOT / "out"
+        output_dir.mkdir(exist_ok=True)
+        output_path = output_dir / f"bitslogic-{now.strftime('%Y%m%d-%H%M%S')}.mp4"
+        render_reel_ffmpeg(str(background_path), str(audio_path), str(output_path), str(captions_path))
+
+        description = item["description"].strip()
+        if "source" not in description.casefold():
+            description += "\n\nSources:\n" + "\n".join(source_urls)
+        youtube = youtube_service()
+        body = {
+            "snippet": {
+                "title": item["title"][:100],
+                "description": description[:5000],
+                "tags": item["tags"],
+                "categoryId": "28",
+            },
+            "status": {
+                "privacyStatus": "private",
+                "publishAt": publish_at_utc.isoformat(timespec="seconds").replace("+00:00", "Z"),
+                "selfDeclaredMadeForKids": bool(CONFIG.get("publish", {}).get("madeForKids", False)),
+            },
+        }
+        upload = MediaFileUpload(str(output_path), mimetype="video/mp4", resumable=True)
+        result = youtube.videos().insert(
+            part="snippet,status", body=body, media_body=upload
+        ).execute(num_retries=5)
+        video_id = result.get("id")
+        if not video_id:
+            raise RuntimeError("YouTube API did not return a video ID.")
+        print(f"Uploaded and scheduled: https://youtube.com/watch?v={video_id}")
+
+    bank["used"].append({
+        "hook": item["hook"],
+        "topic": item["topic"],
+        "video_id": video_id,
+        "scheduled_for": publish_at_utc.isoformat(),
+        "sources": source_urls,
+    })
+    bank_path = ROOT / "data" / "hook-bank.json"
+    bank_path.parent.mkdir(parents=True, exist_ok=True)
+    bank_path.write_text(json.dumps(bank, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1)
