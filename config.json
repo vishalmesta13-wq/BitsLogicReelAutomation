@@ -36,10 +36,10 @@
 
  "publish": {
   "platforms": ["youtube"],
-  "postTime": "00:00",
+  "postTime": "18:00",
   "notBefore": "2026-12-01",
   "_notBefore": "First day the agent may schedule. Each new video takes the next available day.",
-  "_postTime": "Local time the video goes public. The reel uses 19:00 (when followers are most active). You chose 12:00 AM before.",
+  "_postTime": "Local India time for scheduled publication. Set to 6:00 PM on 1 Dec 2026 at your request.",
   "madeForKids": false,
   "requireApproval": true
  },
