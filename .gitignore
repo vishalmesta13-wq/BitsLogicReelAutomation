@@ -1,3 +1,10 @@
-data/
+data/*
+!data/hook-bank.json
 .env
+.env.*
+!.env.example
 node_modules/
+token.json
+client_secrets.json
+client_secret*.json
+out/
