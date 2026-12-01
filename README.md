@@ -32,6 +32,11 @@ For a simple reel made from one background image or video, an audio track, and o
 
 ---
 
+## Render with GitHub Actions
+
+To render a reel on GitHub-hosted machines and download the MP4, follow [`GITHUB_ACTIONS_RENDER.md`](GITHUB_ACTIONS_RENDER.md). This runs the existing renderer with media files stored in the repository.
+
+
 ## Entire Workflow Diagram
 
 ```mermaid
