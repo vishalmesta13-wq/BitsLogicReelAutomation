@@ -174,11 +174,17 @@ def make_background(title: str, output: Path) -> None:
 
 def youtube_service():
     token_json = json.loads(require_env("YOUTUBE_TOKEN_JSON"))
-    credentials = Credentials.from_authorized_user_info(token_json, scopes=YOUTUBE_SCOPES)
-    if credentials.expired and credentials.refresh_token:
-        credentials.refresh(Request())
-    if not credentials.valid:
-        raise RuntimeError("YouTube token is invalid or expired; re-authorize it, then update the GitHub secret.")
+    credentials = Credentials(
+        token=token_json.get("access_token"),
+        refresh_token=token_json.get("refresh_token"),
+        token_uri=token_json.get("token_uri", "https://oauth2.googleapis.com/token"),
+        client_id=token_json.get("client_id") or require_env("YT_CLIENT_ID"),
+        client_secret=token_json.get("client_secret") or require_env("YT_CLIENT_SECRET"),
+        scopes=YOUTUBE_SCOPES,
+    )
+    if not credentials.refresh_token:
+        raise RuntimeError("YOUTUBE_TOKEN_JSON has no refresh_token; run the repository's YouTube login again.")
+    credentials.refresh(Request())
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
 
@@ -190,6 +196,9 @@ def main() -> int:
     if local_now.date() < first_generation_date:
         print(f"No reel generated yet. First allowed preparation date is {first_generation_date.isoformat()} India time.")
         return 0
+    # Validate and refresh YouTube credentials before spending on content generation.
+    require_env("ANTHROPIC_API_KEY")
+    youtube = youtube_service()
     publish_at_local = next_publish_time(now)
     publish_at_utc = publish_at_local.astimezone(timezone.utc)
     print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.")
@@ -221,7 +230,6 @@ def main() -> int:
         description = item["description"].strip()
         if "source" not in description.casefold():
             description += "\n\nSources:\n" + "\n".join(source_urls)
-        youtube = youtube_service()
         body = {
             "snippet": {
                 "title": item["title"][:100],
