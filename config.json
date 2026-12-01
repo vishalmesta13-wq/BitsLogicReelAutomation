@@ -39,7 +39,7 @@
   "postTime": "18:00",
   "notBefore": "2026-12-01",
   "_notBefore": "First day the agent may schedule. Each new video takes the next available day.",
-  "_postTime": "Local India time for scheduled publication. Set to 6:00 PM on 1 Dec 2026 at your request.",
+  "_postTime": "Local India time for scheduled publication.",
   "madeForKids": false,
   "requireApproval": true
  },
