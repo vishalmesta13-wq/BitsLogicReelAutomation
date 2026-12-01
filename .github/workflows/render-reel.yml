@@ -1,0 +1,67 @@
+name: Render reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      background:
+        description: Repository path to a background image or video
+        required: true
+        type: string
+        default: assets/background.jpg
+      audio:
+        description: Repository path to an audio track
+        required: true
+        type: string
+        default: assets/audio.mp3
+      subtitles:
+        description: Optional repository path to an SRT subtitle file
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+
+      - name: Render MP4
+        env:
+          BACKGROUND: ${{ inputs.background }}
+          AUDIO: ${{ inputs.audio }}
+          SUBTITLES: ${{ inputs.subtitles }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [[ -f "$BACKGROUND" ]] || { echo "::error::Background file not found: $BACKGROUND"; exit 1; }
+          [[ -f "$AUDIO" ]] || { echo "::error::Audio file not found: $AUDIO"; exit 1; }
+
+          args=(--background "$BACKGROUND" --audio "$AUDIO" --output out/reel.mp4)
+          if [[ -n "$SUBTITLES" ]]; then
+            [[ -f "$SUBTITLES" ]] || { echo "::error::Subtitle file not found: $SUBTITLES"; exit 1; }
+            args+=(--subtitles "$SUBTITLES")
+          fi
+
+          python render_reel.py "${args[@]}"
+
+      - name: Save rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ github.run_id }}
+          path: out/reel.mp4
+          if-no-files-found: error
+          retention-days: 7
