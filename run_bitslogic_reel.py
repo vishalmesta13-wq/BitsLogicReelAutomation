@@ -184,6 +184,12 @@ def youtube_service():
 
 def main() -> int:
     now = datetime.now(timezone.utc)
+    local_now = now.astimezone(LOCAL_TZ)
+    not_before = date.fromisoformat(CONFIG.get("publish", {}).get("notBefore", "2000-01-01"))
+    first_generation_date = not_before - timedelta(days=1)
+    if local_now.date() < first_generation_date:
+        print(f"No reel generated yet. First allowed preparation date is {first_generation_date.isoformat()} India time.")
+        return 0
     publish_at_local = next_publish_time(now)
     publish_at_utc = publish_at_local.astimezone(timezone.utc)
     print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.")
