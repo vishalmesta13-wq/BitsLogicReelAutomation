@@ -20,6 +20,17 @@
       "sources": [
         "https://support.google.com/docs/answer/4492226"
       ]
+    },
+    {
+      "hook": "Close your eyes and imagine a voice saying, small picture of a printer.",
+      "topic": "How a screen reader knows what an icon does",
+      "category": "Technology facts",
+      "video_id": "-FcJB-A-3L8",
+      "scheduled_for": "2026-12-06T03:30:00+00:00",
+      "sources": [
+        "https://www.w3.org/WAI/tutorials/images/",
+        "https://www.w3.org/WAI/tutorials/images/decorative/"
+      ]
     }
   ]
 }
