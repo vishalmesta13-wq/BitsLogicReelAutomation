@@ -219,20 +219,49 @@ def make_background(title: str, output: Path) -> None:
     image.save(output, format="PNG")
 
 
+def parse_youtube_token(raw: str) -> dict:
+    # Accept harmless whitespace and UTF-8 BOM; never print the secret.
+    raw = raw.strip().lstrip("\ufeff").strip()
+    try:
+        token = json.loads(raw)
+        if isinstance(token, str):
+            token = json.loads(token.strip().lstrip("\ufeff").strip())
+    except (ValueError, TypeError):
+        raise RuntimeError("AUTH_CONFIG: YOUTUBE_TOKEN_JSON is not valid JSON. Copy the complete token object from data/youtube-token.json into the repository secret.") from None
+    if not isinstance(token, dict):
+        raise RuntimeError("AUTH_CONFIG: YOUTUBE_TOKEN_JSON must be a JSON object.")
+    if not isinstance(token.get("refresh_token"), str) or not token["refresh_token"].strip():
+        raise RuntimeError("AUTH_CONFIG: Token has no refresh_token. Run YouTube login again.")
+    return token
+
+
 def youtube_service():
-    token_json = json.loads(require_env("YOUTUBE_TOKEN_JSON"))
+    token_json = parse_youtube_token(require_env("YOUTUBE_TOKEN_JSON"))
+    print("AUTH_CONFIG: Token JSON parsed; refresh token present.", flush=True)
+    client_id = token_json.get("client_id") or require_env("YT_CLIENT_ID")
+    client_secret = token_json.get("client_secret") or require_env("YT_CLIENT_SECRET")
     credentials = Credentials(
         token=token_json.get("access_token"),
-        refresh_token=token_json.get("refresh_token"),
-        token_uri=token_json.get("token_uri", "https://oauth2.googleapis.com/token"),
-        client_id=token_json.get("client_id") or require_env("YT_CLIENT_ID"),
-        client_secret=token_json.get("client_secret") or require_env("YT_CLIENT_SECRET"),
+        refresh_token=token_json["refresh_token"],
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=client_id,
+        client_secret=client_secret,
         scopes=YOUTUBE_SCOPES,
     )
-    if not credentials.refresh_token:
-        raise RuntimeError("YOUTUBE_TOKEN_JSON has no refresh_token; run the repository's YouTube login again.")
-    credentials.refresh(Request())
-    return build("youtube", "v3", credentials=credentials, cache_discovery=False)
+    try:
+        credentials.refresh(Request())
+    except Exception as exc:
+        # Only output allowlisted error names, never raw provider responses.
+        message = str(exc).casefold()
+        for code in ("invalid_scope", "invalid_grant", "invalid_client", "unauthorized_client"):
+            if code in message:
+                raise RuntimeError(f"AUTH_REFRESH: {code}. Check OAuth credentials and reauthorize with the required scopes.") from None
+        raise RuntimeError("AUTH_REFRESH: Google token refresh failed; check credentials or network.") from None
+    print("AUTH_REFRESH: Google accepted token refresh.", flush=True)
+    try:
+        return build("youtube", "v3", credentials=credentials, cache_discovery=False)
+    except Exception:
+        raise RuntimeError("AUTH_API: YouTube API initialization failed.") from None
 
 
 def verify_channel(youtube) -> str:
