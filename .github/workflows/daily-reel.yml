@@ -2,8 +2,9 @@ name: Daily Bitsnlogic YouTube Short
 
 on:
   schedule:
-    # 15:30 India time; prepares the video for the configured 18:00 slot.
-    - cron: "0 10 * * *"
+    - cron: '30 3 * * *'
+    - cron: '30 7 * * *'
+    - cron: '30 12 * * *'
   workflow_dispatch:
 
 permissions:
