@@ -1,1 +1,100 @@
+name: TechByte Daily - Safe validation
 
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/main.yml'
+      - '.github/workflows/daily-reel.yml'
+      - 'run_bitslogic_reel.py'
+      - 'render_reel.py'
+      - 'test_reel_validation.py'
+      - 'config.json'
+      - 'content/reel-scripts.json'
+      - 'requirements.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: techbyte-safe-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install video tools and Hindi font
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg fonts-dejavu-core fonts-noto-core
+          python -m pip install -r requirements.txt
+      - name: Run offline validation tests and compile
+        run: |
+          python -m py_compile run_bitslogic_reel.py render_reel.py test_reel_validation.py
+          python -m unittest test_reel_validation.py -v
+      - name: Validate complete Hindi script inventory
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from run_bitslogic_reel import CONFIG, validate_script
+          items = [x for x in json.loads(Path("content/reel-scripts.json").read_text()) if x.get("language") == "hi"]
+          used = set()
+          topics = set()
+          for item in items:
+              validate_script(item, used)
+              used.add(item["hook"].strip().casefold())
+              topic = item["topic"].strip().casefold()
+              assert topic not in topics, "Duplicate topic"
+              topics.add(topic)
+          for slot in CONFIG["publish"]["slots"]:
+              assert any(x["category"] == slot["category"] for x in items), "Missing slot inventory"
+          print(f"Validated {len(items)} original Hindi scripts")
+          PY
+      - name: Verify live YouTube authentication without upload
+        if: github.ref == 'refs/heads/main'
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+        run: python run_bitslogic_reel.py --verify-channel-only
+      - name: Check India trend metadata without upload
+        if: github.ref == 'refs/heads/main'
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+        run: |
+          python - <<'PY'
+          from run_bitslogic_reel import youtube_service, verify_channel, india_trends
+          api = youtube_service()
+          verify_channel(api)
+          titles = india_trends(api)
+          if not titles:
+              print("::warning::No India trend metadata returned; evergreen fallback remains available.")
+          PY
+      - name: Generate Hindi voice and render a local sample only
+        run: |
+          mkdir -p preview
+          python - <<'PY'
+          from pathlib import Path
+          from run_bitslogic_reel import make_background
+          make_background("GTA and Mobile Gaming", Path("preview/background.png"))
+          Path("preview/narration.txt").write_text("नमस्कार। आज हम गेमिंग की खबरों को सही तरीके से समझेंगे।", encoding="utf-8")
+          PY
+          timeout 120 edge-tts --voice hi-IN-MadhurNeural --file preview/narration.txt --write-media preview/voice.mp3 --write-subtitles preview/captions.srt
+          python render_reel.py --background preview/background.png --audio preview/voice.mp3 --output preview/hindi-test.mp4 --subtitles preview/captions.srt
+          ffprobe -v error -show_entries stream=codec_type,width,height -of json preview/hindi-test.mp4
+      - name: Save private workflow preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hindi-render-preview
+          path: preview/hindi-test.mp4
+          retention-days: 7
