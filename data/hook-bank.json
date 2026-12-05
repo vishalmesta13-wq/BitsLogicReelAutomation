@@ -10,6 +10,16 @@
         "https://www.qrcode.com/en/about/index.html",
         "https://www.qrcode.com/en/howto/code.html"
       ]
+    },
+    {
+      "hook": "What if your next document started with your voice instead of your keyboard?",
+      "topic": "Google Docs voice typing",
+      "category": "AI tools and free websites",
+      "video_id": "CDv9kMPsy6I",
+      "scheduled_for": "2026-12-05T07:30:00+00:00",
+      "sources": [
+        "https://support.google.com/docs/answer/4492226"
+      ]
     }
   ]
 }
