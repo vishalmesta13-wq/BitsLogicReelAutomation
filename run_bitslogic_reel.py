@@ -12,7 +12,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from anthropic import Anthropic
+from anthropic import Anthropic, APIStatusError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -71,12 +71,11 @@ def previous_hooks(bank: dict) -> list[str]:
             hooks.append(item)
         elif isinstance(item, dict) and item.get("hook"):
             hooks.append(str(item["hook"]))
-    return hooks[-100:]
+    return hooks
 
 
-def generate_script(bank: dict) -> tuple[dict, list[str]]:
-    client = Anthropic(api_key=require_env("ANTHROPIC_API_KEY"))
-    hooks = previous_hooks(bank)
+def write_script_with_anthropic(api_key: str, hooks: list[str]) -> dict:
+    client = Anthropic(api_key=api_key)
     model = os.getenv("ANTHROPIC_MODEL") or "claude-sonnet-4-5-20250929"
     system = (
         "You produce accurate, engaging vertical-video scripts for Bitsnlogic. "
@@ -114,23 +113,61 @@ topic, hook, title, narration, description, tags.
     match = re.search(r"\{.*\}", raw, flags=re.S)
     if not match:
         raise RuntimeError("The content model did not return the required JSON object.")
-    item = json.loads(match.group(0))
+    return json.loads(match.group(0))
+
+
+def validate_script(item: dict, used_hooks: set[str]) -> tuple[dict, list[str]]:
     required = ("topic", "hook", "title", "narration", "description", "tags")
     if any(not item.get(key) for key in required):
-        raise RuntimeError("Generated content is missing one or more required fields.")
+        raise RuntimeError("The script is missing one or more required fields.")
     if not isinstance(item["tags"], list):
         raise RuntimeError("Generated tags must be a JSON array.")
     words = re.findall(r"\b[\w’'-]+\b", item["narration"])
     low, high = CONFIG["script"]["minWords"], CONFIG["script"]["maxWords"]
     if not low <= len(words) <= high:
         raise RuntimeError(f"Generated narration has {len(words)} words; expected {low}-{high}.")
-    if item["hook"].strip().casefold() in {hook.casefold() for hook in hooks}:
-        raise RuntimeError("The model repeated a recent hook; refusing this run.")
+    if item["hook"].strip().casefold() in used_hooks:
+        raise RuntimeError("This hook has already been used.")
     source_urls = sorted(set(re.findall(r"https?://[^\s)\]>]+", item["description"])))
     if not source_urls:
         raise RuntimeError("No source URLs were included; refusing to publish an unsourced script.")
     item["tags"] = [str(tag)[:30] for tag in item["tags"][:8]]
     return item, source_urls
+
+
+def generate_script(bank: dict) -> tuple[dict, list[str]]:
+    hooks = previous_hooks(bank)
+    used_hooks = {hook.strip().casefold() for hook in hooks}
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if api_key:
+        try:
+            item = write_script_with_anthropic(api_key, hooks[-100:])
+        except APIStatusError as exc:
+            if exc.status_code not in (400, 402) or "credit balance is too low" not in str(exc).casefold():
+                raise
+            print("Anthropic credits are exhausted. Using the next sourced script in the repository.")
+        else:
+            return validate_script(item, used_hooks)
+
+    queue_path = ROOT / "content" / "reel-scripts.json"
+    for item in json.loads(queue_path.read_text(encoding="utf-8")):
+        if item["hook"].strip().casefold() not in used_hooks:
+            print(f"Selected from the free script queue: {item['title']}")
+            return validate_script(item, used_hooks)
+    raise RuntimeError("No unused scripts remain in content/reel-scripts.json. Add a sourced script or replenish Anthropic credits.")
+
+
+def slot_already_uploaded(bank: dict, target: datetime) -> bool:
+    for entry in bank.get("used", []):
+        if not isinstance(entry, dict) or not entry.get("video_id"):
+            continue
+        try:
+            uploaded_slot = datetime.fromisoformat(entry["scheduled_for"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if uploaded_slot == target:
+            return True
+    return False
 
 
 def make_background(title: str, output: Path) -> None:
@@ -196,13 +233,15 @@ def main() -> int:
     if local_now.date() < first_generation_date:
         print(f"No reel generated yet. First allowed preparation date is {first_generation_date.isoformat()} India time.")
         return 0
-    # Validate and refresh YouTube credentials before spending on content generation.
-    require_env("ANTHROPIC_API_KEY")
-    youtube = youtube_service()
     publish_at_local = next_publish_time(now)
     publish_at_utc = publish_at_local.astimezone(timezone.utc)
-    print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.")
     bank = load_hook_bank()
+    if slot_already_uploaded(bank, publish_at_utc):
+        print(f"A video has already been uploaded for {publish_at_local.isoformat()}.")
+        return 0
+    # Refresh before spending on content generation.
+    youtube = youtube_service()
+    print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.", flush=True)
     item, source_urls = generate_script(bank)
     print(f"Generated topic: {item['topic']}")
 
@@ -218,8 +257,7 @@ def main() -> int:
         voice = os.getenv("EDGE_TTS_VOICE") or "en-IN-PrabhatNeural"
         subprocess.run(
             ["edge-tts", "--voice", voice, "--file", str(script_path),
-             "--write-media", str(audio_path), "--write-subtitles", str(captions_path),
-             "--no-progress"],
+             "--write-media", str(audio_path), "--write-subtitles", str(captions_path)],
             check=True,
         )
         output_dir = ROOT / "out"
@@ -250,7 +288,12 @@ def main() -> int:
         video_id = result.get("id")
         if not video_id:
             raise RuntimeError("YouTube API did not return a video ID.")
-        print(f"Uploaded and scheduled: https://youtube.com/watch?v={video_id}")
+        print(f"Uploaded: https://youtube.com/watch?v={video_id}")
+        confirmed_time = result.get("status", {}).get("publishAt")
+        if confirmed_time:
+            print(f"YouTube confirmed publication time: {confirmed_time}")
+        else:
+            print("YouTube accepted the upload without returning a publication time. Check its visibility in Studio.")
 
     bank["used"].append({
         "hook": item["hook"],
@@ -262,6 +305,9 @@ def main() -> int:
     bank_path = ROOT / "data" / "hook-bank.json"
     bank_path.parent.mkdir(parents=True, exist_ok=True)
     bank_path.write_text(json.dumps(bank, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if output_file := os.environ.get("GITHUB_OUTPUT"):
+        with open(output_file, "a", encoding="utf-8") as output:
+            print("uploaded=true", file=output)
     return 0
 
 

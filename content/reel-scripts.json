@@ -1,0 +1,86 @@
+[
+  {
+    "topic": "How a phone finds the corners of a QR code",
+    "title": "Why Does a QR Code Have Three Big Squares?",
+    "tags": [
+      "QR code",
+      "Everyday tech",
+      "How it works"
+    ],
+    "hook": "How does your phone find its way around an upside-down QR code?",
+    "narration": "How does your phone find its way around an upside-down QR code? Look at an ordinary square code on a menu. Three corners have little squares tucked inside bigger squares. The fourth corner looks different. Those three targets give the reader landmarks. Once it finds their centers, it can tell which way the grid is turned. The link itself is encoded across the grid of tiny light and dark squares. Look just outside that grid, too. What looks like wasted white space actually has a job. The reader needs a clear border to separate the symbol from the prices, letters, or pictures printed beside it. For a standard QR code, that border should be at least four tiny squares wide on every side. Here's something you can try with a printed menu. Keep the whole code and its border in the camera frame, then slowly rotate the paper. Your phone can still offer the same link. The information stayed put on the page. Those three square landmarks let the reader turn the picture the right way around.",
+    "description": "Try turning a menu QR code sideways. Its corner patterns and quiet zone help the camera find the grid.\n\nSources:\nhttps://www.qrcode.com/en/about/featurePage/featurePage5.html\nhttps://www.qrcode.com/en/howto/code.html\nhttps://www.qrcode.com/en/about/index.html"
+  },
+  {
+    "topic": "Why emoji artwork changes between devices",
+    "title": "You Sent One Emoji. Why Did Your Friend See a Different Face?",
+    "tags": [
+      "Emoji",
+      "Unicode",
+      "Phones"
+    ],
+    "hook": "Send a grinning emoji to a friend, then put your two phones side by side.",
+    "narration": "Send a grinning emoji to a friend, then put your two phones side by side. The eyes might be a different shape, or one smile might show more teeth. You both opened the same message. So where did the drawing change? When you send an ordinary emoji as text, the message carries a character. Unicode gives that character an identity that software on both phones can recognize. Each phone or app then chooses artwork to draw it on the screen. Think of the letter A. You can type it once and read it in two very different fonts. With emoji, a tiny design choice like the angle of an eyebrow can change how a reply feels. There is another wrinkle. Some emoji on your keyboard are built from several characters joined in a sequence. Software that recognizes the sequence can show a single picture. Software that doesn't support it may show its pieces separately. For a quick comparison, send the emoji as text and then send a screenshot of it. Open both on the other phone and look at the eyebrows.",
+    "description": "Unicode defines the characters and sequences. The software displaying your message chooses how to draw them.\n\nSources:\nhttps://www.unicode.org/faq/emoji_dingbats.html\nhttps://www.unicode.org/reports/tr51/"
+  },
+  {
+    "topic": "Why the GPS dot and the street map come from different places",
+    "title": "Who Sends Your Phone the Blue Dot?",
+    "tags": [
+      "GPS",
+      "Maps",
+      "Everyday tech"
+    ],
+    "hook": "Imagine standing on a new road that your map app draws as an empty field.",
+    "narration": "Imagine standing on a new road that your map app draws as an empty field. The blue dot follows every step you take. How can your phone know where you are and still miss the road under your feet? Start with the dot. GPS satellites keep sending radio signals that include timing information and the satellite's position. Your phone listens. The time a signal took to arrive gives the receiver a clue about its distance from that satellite. One distance leaves many possible places you could be. With signals from four or more satellites, the receiver can work out a position in three dimensions and account for the error in its own clock. That calculation gives your app coordinates. Now comes the second job. The app places those coordinates on a map supplied by its map provider. Road names, junctions and the turn into your street are part of that map. A new road can be missing even when the coordinates are good. Next time the dot glides across a blank patch, think of those two jobs happening on one screen.",
+    "description": "The GPS receiver calculates a position. A separate map supplies the streets and addresses.\n\nSources:\nhttps://spaceplace.nasa.gov/gps/en/\nhttps://www.gps.gov/gps\nhttps://archive.gps.gov/support/user/mapfix/\nhttps://www.gps.gov/sites/default/files/2025-08/Educational_Poster.pdf"
+  },
+  {
+    "topic": "How a screen reader knows what an icon does",
+    "title": "What Does a Screen Reader Hear When It Reaches a Button?",
+    "tags": [
+      "Accessibility",
+      "Web design",
+      "Screen readers"
+    ],
+    "hook": "Close your eyes and imagine a voice saying, small picture of a printer.",
+    "narration": "Close your eyes and imagine a voice saying, small picture of a printer. Is that a photo in an article, or a button that prints your ticket? Those are very different things to tap. A web page can give an image a short text alternative, often called alt text. A screen reader can speak that alternative aloud. What it should say depends on the job the image does here. A photo in a repair guide might show where the paper is jammed. Its description should give you that clue. If a printer drawing is the only thing on a button, a useful label tells you what pressing it will do. And if the same little drawing sits next to a button already labelled Print ticket, repeating the drawing's description adds noise. A designer can mark a purely decorative image with an empty text alternative so the reader can skip it. Same picture, three different decisions. Next time you design a button, try closing your eyes and reading its label out loud. Would you know what happens when you press it?",
+    "description": "The most useful description depends on what the picture does in that part of the page.\n\nSources:\nhttps://www.w3.org/WAI/tutorials/images/\nhttps://www.w3.org/WAI/tutorials/images/decorative/"
+  },
+  {
+    "topic": "How Bluetooth devices choose channels in a crowded room",
+    "title": "How Bluetooth Finds Room Beside Wi-Fi",
+    "tags": [
+      "Bluetooth",
+      "Wireless",
+      "Everyday tech"
+    ],
+    "hook": "How can your watch talk to your phone in a room full of other radios?",
+    "narration": "How can your watch talk to your phone in a room full of other radios? Picture two friends agreeing to change seats between rounds of a game. If both know which seat comes next, they can find each other even as everyone else moves around. A connected pair of Bluetooth Low Energy devices does something like that with radio channels. A message travels as little packets. When two radios transmit at the same time on the same frequency, a receiver can lose a packet. Bluetooth divides its band into smaller channels. The connected devices follow a shared sequence, so each knows which channel to listen on at the next exchange. Now add the clever part. A channel with a lot of interference can be marked as a poor choice. The devices can then use an updated channel map and hop among the better choices. A busy patch of radio spectrum doesn't have to spoil every exchange. Next time your watch syncs beside a busy Wi-Fi router, imagine both devices quietly changing seats together.",
+    "description": "Bluetooth calls this technique adaptive frequency hopping. The channel map lets a connection avoid some sources of interference.\n\nSources:\nhttps://www.bluetooth.com/blog/how-bluetooth-technology-uses-adaptive-frequency-hopping-to-overcome-packet-interference/\nhttps://www.bluetooth.com/bluetooth-le-primer/"
+  },
+  {
+    "topic": "Where a shop scanner gets a product's price",
+    "title": "Where Is the Price in a Supermarket Barcode?",
+    "tags": [
+      "Barcode",
+      "Shopping",
+      "Everyday tech"
+    ],
+    "hook": "How can a shop put a box of tea on sale without changing the stripes on the box?",
+    "narration": "How can a shop put a box of tea on sale without changing the stripes on the box? At the checkout, the scanner reads the product number encoded in the barcode. For an ordinary fixed size package, that number identifies the item. The till uses it to look up a record in the shop's system. That's where it can find the product name and the price the shop is charging. Imagine two tills scanning two identical boxes before and after a promotion starts. The stripes and the product number can stay exactly the same while the price on the second receipt changes. The shop changed the record the tills look up. There's a useful exception if you're trying this detective trick with your shopping. A label printed for something sold by weight can use a special numbering system that includes a price. So start with a sealed, fixed size box. Look at its number, check your receipt, and picture the missing step between the beep and the amount on the screen. The till just looked something up.",
+    "description": "An ordinary retail barcode identifies a product. A retailer looks up its price. Some labels for goods sold by weight use a different system.\n\nSources:\nhttps://support.gs1.org/support/solutions/articles/43000734158-are-the-description-and-price-of-the-item-included-in-the-barcode-\nhttps://support.gs1.org/support/solutions/articles/43000734404-what-is-the-global-trade-item-number-gtin-"
+  },
+  {
+    "topic": "How time zone rules change what a clock displays",
+    "title": "Why Your World Clock Needs Software Updates",
+    "tags": [
+      "Clocks",
+      "Time zones",
+      "Everyday tech"
+    ],
+    "hook": "Two cities can share the same hour in January and show different hours in July.",
+    "narration": "Two cities can share the same hour in January and show different hours in July. How does a world clock app know when to pull them apart? Think of a clock display as two pieces of information. First, there's the instant itself. An internet time service can supply a reference called Coordinated Universal Time. Then there's the question of what people in a particular city call that instant. The answer depends on the city's time zone rules, including any seasonal change in its clocks. Software can look up those rules for a place and a date. That's why choosing a city can give you a different result from typing a fixed offset into a calendar. There is another wrinkle. Governments can change their rules. The time zone database maintained by IANA gets updated to reflect those decisions, and software makers deliver the updates to devices. Your clock could be keeping perfectly good time and still show an old local hour if its rules are stale. Next time you plan a call months ahead, check the city and the date together.",
+    "description": "UTC provides a reference. Time zone data tells software how to display a local time for a given city and date.\n\nSources:\nhttps://www.iana.org/time-zones\nhttps://www.nist.gov/pml/time-and-frequency-division/popular-links/daylight-saving-time-dst"
+  }
+]
