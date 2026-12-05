@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 from datetime import datetime
-from run_bitslogic_reel import verify_channel, next_publish_time, category_for, LOCAL_TZ, CONFIG, parse_youtube_token, youtube_service
+from run_bitslogic_reel import verify_channel, next_publish_time, category_for, LOCAL_TZ, CONFIG, parse_youtube_token, youtube_service, generate_script, india_trends, validate_script
 
 class ValidationTests(unittest.TestCase):
     def channel(self, ids):
@@ -29,7 +29,7 @@ class ValidationTests(unittest.TestCase):
         api.videos.assert_not_called()
 
     def test_daily_slots(self):
-        for hour, minute, slot, category in [(8,30,"09:00","Technology facts"), (12,30,"13:00","AI tools and free websites"), (17,30,"18:00","Mobile tricks and technology news")]:
+        for hour, minute, slot, category in [(8,30,"09:00","India gaming and technology trends"), (12,30,"13:00","GTA 6 and GTA 5"), (17,30,"18:00","BGMI, Free Fire and mobile gaming")]:
             with patch.dict("os.environ", {"REEL_SLOT":slot}):
                 target = next_publish_time(datetime(2027,1,1,hour,minute,tzinfo=LOCAL_TZ), {})
                 self.assertEqual(target.strftime("%H:%M"), slot)
@@ -55,6 +55,23 @@ class ValidationTests(unittest.TestCase):
                 youtube_service()
             self.assertIn("AUTH_REFRESH: invalid_scope", str(ctx.exception))
             self.assertNotIn("private-test-value", str(ctx.exception))
+
+    def test_hindi_fallback_categories(self):
+        with patch.dict("os.environ", {"ANTHROPIC_API_KEY": ""}):
+            for slot in CONFIG["publish"]["slots"]:
+                item, sources = generate_script({}, slot["category"], [])
+                self.assertEqual(item["language"], "hi")
+                self.assertEqual(item["category"], slot["category"])
+                self.assertTrue(sources)
+                self.assertRegex(item["narration"], r"[\u0900-\u097F]")
+                with self.assertRaises(RuntimeError):
+                    validate_script(item, {item["hook"].casefold()})
+
+    def test_trend_metadata_only(self):
+        api = MagicMock()
+        api.videos.return_value.list.return_value.execute.return_value = {"items":[{"snippet":{"title":"GTA VI discussion"}}]}
+        self.assertTrue(india_trends(api))
+        api.videos.return_value.insert.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
