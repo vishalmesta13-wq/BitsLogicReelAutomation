@@ -42,7 +42,7 @@ def render_reel_ffmpeg(
             raise FileNotFoundError(f"Subtitle file not found: {subtitles}")
         escaped_srt = _subtitle_filter_path(subtitles)
         style = (
-            "FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+            "FontName=Noto Sans Devanagari,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
             "BorderStyle=3,Alignment=2,MarginV=120"
         ).replace(",", r"\,")
         vf_filters.append(f"subtitles='{escaped_srt}':force_style='{style}'")
