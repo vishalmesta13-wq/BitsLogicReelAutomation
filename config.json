@@ -1,63 +1,99 @@
 {
- "channel": "Bitsnlogic",
- "myChannel": "@AmanKumar-kz1rn",
- "niche": "hidden reasons behind everyday technology, explained simply for non-programmers",
- "audience": "curious people 16-35 who use tech daily but are not engineers",
-
- "research": {
-  "mode": "browser",
-  "_mode": "browser = Claude opens YouTube in Chrome and reads the pages (no key). api = YouTube Data API (needs YT_API_KEY).",
-  "showBrowser": false,
-  "_showBrowser": "true = you see the Chrome window while it researches",
-  "_note": "Channels to always check. Leave empty and the agent discovers channels from the searches (saved in data/discovered-channels.json).",
-  "channels": [],
-  "searches": ["why does technology work this way", "hidden reason everyday tech", "how does it actually work tech", "tech facts nobody tells you", "computer myth busted"],
-  "maxDiscover": 4,
-  "maxPages": 14,
-  "lastN": 30,
-  "shortsOnly": true,
-  "maxSeconds": 180,
-  "outlierMultiple": 3
- },
-
- "script": { "targetSeconds": 55, "minWords": 170, "maxWords": 210, "maxRewrites": 2 },
-
- "styles": [
-  { "name": "box-world", "flags": {} },
-  { "name": "box-world neon", "flags": { "neon": true } },
-  { "name": "box-world chapters", "flags": { "progress": true, "chapters": true } }
- ],
-
- "video": {
-  "project": "../tech-shorts",
-  "voice": "af_heart",
-  "maxFixRounds": 2
- },
-
- "publish": {
-  "platforms": ["youtube"],
-  "postTime": "18:00",
-  "notBefore": "2026-12-01",
-  "_notBefore": "First day the agent may schedule. Each new video takes the next available day.",
-  "_postTime": "Local India time for scheduled publication.",
-  "madeForKids": false,
-  "requireApproval": true
- },
-
- "reply": {
-  "autoPost": false,
-  "_autoPost": "false = replies are drafted into data/reply-drafts.json for you to check; true = posted automatically",
-  "guideKeyword": "AGENT",
-  "guideLink": "",
-  "voiceSample": "Friendly, short, a bit nerdy. Lowercase is fine. Never salesy. Max 2 sentences."
- },
-
- "analytics": {
-  "checkAfterDays": 3,
-  "normalOverLast": 10,
-  "hitMultiple": 3,
-  "flopMultiple": 0.5
- },
-
- "models": { "text": "sonnet", "video": "opus" }
+  "channel": "Bitsnlogic",
+  "myChannel": "@AmanKumar-kz1rn",
+  "niche": "hidden reasons behind everyday technology, explained simply for non-programmers",
+  "audience": "curious people 16-35 who use tech daily but are not engineers",
+  "research": {
+    "mode": "browser",
+    "_mode": "browser = Claude opens YouTube in Chrome and reads the pages (no key). api = YouTube Data API (needs YT_API_KEY).",
+    "showBrowser": false,
+    "_showBrowser": "true = you see the Chrome window while it researches",
+    "_note": "Channels to always check. Leave empty and the agent discovers channels from the searches (saved in data/discovered-channels.json).",
+    "channels": [],
+    "searches": [
+      "why does technology work this way",
+      "hidden reason everyday tech",
+      "how does it actually work tech",
+      "tech facts nobody tells you",
+      "computer myth busted"
+    ],
+    "maxDiscover": 4,
+    "maxPages": 14,
+    "lastN": 30,
+    "shortsOnly": true,
+    "maxSeconds": 180,
+    "outlierMultiple": 3
+  },
+  "script": {
+    "targetSeconds": 55,
+    "minWords": 170,
+    "maxWords": 210,
+    "maxRewrites": 2
+  },
+  "styles": [
+    {
+      "name": "box-world",
+      "flags": {}
+    },
+    {
+      "name": "box-world neon",
+      "flags": {
+        "neon": true
+      }
+    },
+    {
+      "name": "box-world chapters",
+      "flags": {
+        "progress": true,
+        "chapters": true
+      }
+    }
+  ],
+  "video": {
+    "project": "../tech-shorts",
+    "voice": "af_heart",
+    "maxFixRounds": 2
+  },
+  "publish": {
+    "platforms": [
+      "youtube"
+    ],
+    "postTime": "18:00",
+    "notBefore": "2026-12-01",
+    "_notBefore": "First permitted publication date.",
+    "_postTime": "Legacy default; daily automation uses slots.",
+    "madeForKids": false,
+    "requireApproval": true,
+    "slots": [
+      {
+        "time": "09:00",
+        "category": "Technology facts"
+      },
+      {
+        "time": "13:00",
+        "category": "AI tools and free websites"
+      },
+      {
+        "time": "18:00",
+        "category": "Mobile tricks and technology news"
+      }
+    ]
+  },
+  "reply": {
+    "autoPost": false,
+    "_autoPost": "false = replies are drafted into data/reply-drafts.json for you to check; true = posted automatically",
+    "guideKeyword": "AGENT",
+    "guideLink": "",
+    "voiceSample": "Friendly, short, a bit nerdy. Lowercase is fine. Never salesy. Max 2 sentences."
+  },
+  "analytics": {
+    "checkAfterDays": 3,
+    "normalOverLast": 10,
+    "hitMultiple": 3,
+    "flopMultiple": 0.5
+  },
+  "models": {
+    "text": "sonnet",
+    "video": "opus"
+  }
 }
