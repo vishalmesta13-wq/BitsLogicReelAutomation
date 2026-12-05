@@ -24,7 +24,7 @@ from render_reel import render_reel_ffmpeg
 ROOT = Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 LOCAL_TZ = ZoneInfo("Asia/Kolkata")
-YOUTUBE_SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+YOUTUBE_SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]
 
 
 def require_env(name: str) -> str:
@@ -235,7 +235,25 @@ def youtube_service():
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
 
+def verify_channel(youtube) -> str:
+    expected = CONFIG.get("youtubeChannelId", "")
+    if not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", expected):
+        raise RuntimeError("Missing or invalid configured YouTube channel ID; upload blocked.")
+    try:
+        result = youtube.channels().list(part="id", mine=True, maxResults=50).execute(num_retries=3)
+    except Exception as exc:
+        raise RuntimeError("Cannot verify YouTube channel; upload blocked. Reauthorize with youtube.upload and youtube.readonly scopes.") from exc
+    ids = [item.get("id") for item in result.get("items", [])]
+    if ids != [expected] or result.get("nextPageToken"):
+        raise RuntimeError("Authenticated YouTube channel is incorrect or ambiguous; upload blocked.")
+    print(f"Verified YouTube channel: {expected}", flush=True)
+    return expected
+
+
 def main() -> int:
+    if "--verify-channel-only" in sys.argv:
+        verify_channel(youtube_service())
+        return 0
     now = datetime.now(timezone.utc)
     local_now = now.astimezone(LOCAL_TZ)
     not_before = date.fromisoformat(CONFIG.get("publish", {}).get("notBefore", "2000-01-01"))
@@ -244,6 +262,14 @@ def main() -> int:
         print(f"No reel generated yet. First allowed preparation date is {first_generation_date.isoformat()} India time.")
         return 0
     bank = load_hook_bank()
+    if os.getenv("REEL_SLOT") and os.getenv("GITHUB_EVENT_NAME") == "schedule":
+        requested = os.environ["REEL_SLOT"]
+        target = datetime.combine(local_now.date(), time.fromisoformat(requested), LOCAL_TZ)
+        if slot_already_uploaded(bank, target):
+            print("Today's scheduled slot is already recorded; skipping.")
+            return 0
+        if target <= local_now + timedelta(minutes=10):
+            raise RuntimeError("Scheduled run arrived too late for today's slot; refusing to schedule tomorrow accidentally.")
     publish_at_local = next_publish_time(now, bank)
     category = category_for(publish_at_local)
     publish_at_utc = publish_at_local.astimezone(timezone.utc)
@@ -252,6 +278,7 @@ def main() -> int:
         return 0
     # Refresh before spending on content generation.
     youtube = youtube_service()
+    verify_channel(youtube)
     print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.", flush=True)
     item, source_urls = generate_script(bank, category)
     print(f"Generated topic: {item['topic']}")
@@ -292,6 +319,8 @@ def main() -> int:
                 "selfDeclaredMadeForKids": bool(CONFIG.get("publish", {}).get("madeForKids", False)),
             },
         }
+        if datetime.now(timezone.utc) >= publish_at_utc:
+            raise RuntimeError("Publication time passed during rendering; upload blocked.")
         upload = MediaFileUpload(str(output_path), mimetype="video/mp4", resumable=True)
         result = youtube.videos().insert(
             part="snippet,status", body=body, media_body=upload
