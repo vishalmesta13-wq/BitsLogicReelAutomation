@@ -34,18 +34,25 @@ def require_env(name: str) -> str:
     return value
 
 
-def next_publish_time(now: datetime) -> datetime:
-    post_time = time.fromisoformat(CONFIG.get("publish", {}).get("postTime", "00:00"))
+def next_publish_time(now: datetime, bank: dict | None = None) -> datetime:
     local_now = now.astimezone(LOCAL_TZ)
-    target = datetime.combine(local_now.date(), post_time, LOCAL_TZ)
-    if target <= local_now + timedelta(minutes=10):
-        target += timedelta(days=1)
-    not_before = date.fromisoformat(CONFIG.get("publish", {}).get("notBefore", "2000-01-01"))
-    if target.date() < not_before:
-        target = datetime.combine(not_before, post_time, LOCAL_TZ)
-        if target <= local_now + timedelta(minutes=10):
-            target += timedelta(days=1)
-    return target
+    start = max(local_now.date(), date.fromisoformat(CONFIG["publish"]["notBefore"]))
+    requested = os.getenv("REEL_SLOT", "").strip()
+    slots = sorted(CONFIG["publish"]["slots"], key=lambda x: x["time"])
+    if requested and requested not in {x["time"] for x in slots}:
+        raise RuntimeError("Invalid REEL_SLOT")
+    for offset in range(2):
+        for slot in slots:
+            if requested and slot["time"] != requested:
+                continue
+            target = datetime.combine(start + timedelta(days=offset), time.fromisoformat(slot["time"]), LOCAL_TZ)
+            if target > local_now + timedelta(minutes=10) and not slot_already_uploaded(bank or {}, target):
+                return target
+    raise RuntimeError("No available publication slot")
+
+
+def category_for(target: datetime) -> str:
+    return next(s["category"] for s in CONFIG["publish"]["slots"] if s["time"] == target.astimezone(LOCAL_TZ).strftime("%H:%M"))
 
 
 def load_hook_bank() -> dict:
@@ -74,7 +81,7 @@ def previous_hooks(bank: dict) -> list[str]:
     return hooks
 
 
-def write_script_with_anthropic(api_key: str, hooks: list[str]) -> dict:
+def write_script_with_anthropic(api_key: str, hooks: list[str], category: str, topics: list[str]) -> dict:
     client = Anthropic(api_key=api_key)
     model = os.getenv("ANTHROPIC_MODEL") or "claude-sonnet-4-5-20250929"
     system = (
@@ -87,7 +94,7 @@ Create one YouTube Short for this channel.
 Niche: {CONFIG['niche']}
 Audience: {CONFIG['audience']}
 Target: {CONFIG['script']['targetSeconds']} seconds; {CONFIG['script']['minWords']}-{CONFIG['script']['maxWords']} spoken words.
-Choose a distinct topic in everyday technology. Do not reuse these recent opening hooks:
+Choose a distinct topic in this category: {category}. Avoid previous topics: {json.dumps(topics, ensure_ascii=False)}. For current news, verify the event date; otherwise use evergreen tips. Do not reuse these recent opening hooks:
 {json.dumps(hooks, ensure_ascii=False)}
 
 Use web search before writing. Return only a JSON object with keys:
@@ -135,26 +142,29 @@ def validate_script(item: dict, used_hooks: set[str]) -> tuple[dict, list[str]]:
     return item, source_urls
 
 
-def generate_script(bank: dict) -> tuple[dict, list[str]]:
+def generate_script(bank: dict, category: str) -> tuple[dict, list[str]]:
     hooks = previous_hooks(bank)
     used_hooks = {hook.strip().casefold() for hook in hooks}
+    topics = [str(x.get('topic', '')) for x in bank.get('used', []) if isinstance(x, dict)]
+    used_topics = {x.strip().casefold() for x in topics}
     api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if api_key:
         try:
-            item = write_script_with_anthropic(api_key, hooks[-100:])
+            item = write_script_with_anthropic(api_key, hooks[-100:], category, topics[-100:])
         except APIStatusError as exc:
             if exc.status_code not in (400, 402) or "credit balance is too low" not in str(exc).casefold():
                 raise
             print("Anthropic credits are exhausted. Using the next sourced script in the repository.")
         else:
-            return validate_script(item, used_hooks)
+            if item['topic'].strip().casefold() not in used_topics:
+                return validate_script(item, used_hooks)
 
     queue_path = ROOT / "content" / "reel-scripts.json"
     for item in json.loads(queue_path.read_text(encoding="utf-8")):
-        if item["hook"].strip().casefold() not in used_hooks:
+        if item.get('category') == category and item['topic'].strip().casefold() not in used_topics and item['hook'].strip().casefold() not in used_hooks:
             print(f"Selected from the free script queue: {item['title']}")
             return validate_script(item, used_hooks)
-    raise RuntimeError("No unused scripts remain in content/reel-scripts.json. Add a sourced script or replenish Anthropic credits.")
+    raise RuntimeError("No unused scripts remain for this category in content/reel-scripts.json. Add a sourced script or replenish Anthropic credits.")
 
 
 def slot_already_uploaded(bank: dict, target: datetime) -> bool:
@@ -233,16 +243,17 @@ def main() -> int:
     if local_now.date() < first_generation_date:
         print(f"No reel generated yet. First allowed preparation date is {first_generation_date.isoformat()} India time.")
         return 0
-    publish_at_local = next_publish_time(now)
-    publish_at_utc = publish_at_local.astimezone(timezone.utc)
     bank = load_hook_bank()
+    publish_at_local = next_publish_time(now, bank)
+    category = category_for(publish_at_local)
+    publish_at_utc = publish_at_local.astimezone(timezone.utc)
     if slot_already_uploaded(bank, publish_at_utc):
         print(f"A video has already been uploaded for {publish_at_local.isoformat()}.")
         return 0
     # Refresh before spending on content generation.
     youtube = youtube_service()
     print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.", flush=True)
-    item, source_urls = generate_script(bank)
+    item, source_urls = generate_script(bank, category)
     print(f"Generated topic: {item['topic']}")
 
     with tempfile.TemporaryDirectory(prefix="bitslogic-reel-") as temp:
@@ -298,6 +309,7 @@ def main() -> int:
     bank["used"].append({
         "hook": item["hook"],
         "topic": item["topic"],
+        "category": category,
         "video_id": video_id,
         "scheduled_for": publish_at_utc.isoformat(),
         "sources": source_urls,
