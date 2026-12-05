@@ -1,0 +1,15 @@
+{
+  "used": [
+    {
+      "hook": "How does your phone find its way around an upside-down QR code?",
+      "topic": "How a phone finds the corners of a QR code",
+      "video_id": "VQIP0E_0fT8",
+      "scheduled_for": "2026-12-05T12:30:00+00:00",
+      "sources": [
+        "https://www.qrcode.com/en/about/featurePage/featurePage5.html",
+        "https://www.qrcode.com/en/about/index.html",
+        "https://www.qrcode.com/en/howto/code.html"
+      ]
+    }
+  ]
+}
