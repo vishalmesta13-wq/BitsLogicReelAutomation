@@ -1,8 +1,8 @@
 {
-  "channel": "Bitsnlogic",
+  "channel": "TechByte Daily",
   "myChannel": "UCzbrqRXtANQ2y-1aBKTBDlA",
-  "niche": "hidden reasons behind everyday technology, explained simply for non-programmers",
-  "audience": "curious people 16-35 who use tech daily but are not engineers",
+  "niche": "Original Hindi commentary about Indian gaming and technology trends, GTA VI, GTA V, BGMI and Free Fire",
+  "audience": "Hindi-speaking Indian gamers and technology enthusiasts",
   "research": {
     "mode": "browser",
     "_mode": "browser = Claude opens YouTube in Chrome and reads the pages (no key). api = YouTube Data API (needs YT_API_KEY).",
@@ -11,24 +11,27 @@
     "_note": "Channels to always check. Leave empty and the agent discovers channels from the searches (saved in data/discovered-channels.json).",
     "channels": [],
     "searches": [
-      "why does technology work this way",
-      "hidden reason everyday tech",
-      "how does it actually work tech",
-      "tech facts nobody tells you",
-      "computer myth busted"
+      "India gaming trends today",
+      "GTA VI Rockstar official news",
+      "GTA V GTA Online Rockstar news",
+      "BGMI Krafton official patch notes",
+      "Free Fire Garena official news",
+      "India technology news"
     ],
     "maxDiscover": 4,
     "maxPages": 14,
     "lastN": 30,
     "shortsOnly": true,
     "maxSeconds": 180,
-    "outlierMultiple": 3
+    "outlierMultiple": 3,
+    "regionCode": "IN"
   },
   "script": {
     "targetSeconds": 55,
-    "minWords": 170,
-    "maxWords": 210,
-    "maxRewrites": 2
+    "minWords": 65,
+    "maxWords": 125,
+    "maxRewrites": 2,
+    "language": "hi"
   },
   "styles": [
     {
@@ -51,7 +54,7 @@
   ],
   "video": {
     "project": "../tech-shorts",
-    "voice": "af_heart",
+    "voice": "hi-IN-MadhurNeural",
     "maxFixRounds": 2
   },
   "publish": {
@@ -67,15 +70,15 @@
     "slots": [
       {
         "time": "09:00",
-        "category": "Technology facts"
+        "category": "India gaming and technology trends"
       },
       {
         "time": "13:00",
-        "category": "AI tools and free websites"
+        "category": "GTA 6 and GTA 5"
       },
       {
         "time": "18:00",
-        "category": "Mobile tricks and technology news"
+        "category": "BGMI, Free Fire and mobile gaming"
       }
     ]
   },
