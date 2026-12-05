@@ -1,6 +1,6 @@
 {
   "channel": "Bitsnlogic",
-  "myChannel": "@AmanKumar-kz1rn",
+  "myChannel": "UCzbrqRXtANQ2y-1aBKTBDlA",
   "niche": "hidden reasons behind everyday technology, explained simply for non-programmers",
   "audience": "curious people 16-35 who use tech daily but are not engineers",
   "research": {
@@ -95,5 +95,6 @@
   "models": {
     "text": "sonnet",
     "video": "opus"
-  }
+  },
+  "youtubeChannelId": "UCzbrqRXtANQ2y-1aBKTBDlA"
 }
