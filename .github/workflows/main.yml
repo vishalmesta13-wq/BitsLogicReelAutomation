@@ -73,9 +73,12 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
         run: |
           python - <<'PY'
-          from run_bitslogic_reel import youtube_service, verify_channel, india_trends
+          from datetime import datetime
+          from run_bitslogic_reel import youtube_service, verify_channel, india_trends, remote_slot_exists, slot_time_for_day, LOCAL_TZ
           api = youtube_service()
           verify_channel(api)
+          remote_slot_exists(api, slot_time_for_day(datetime.now(LOCAL_TZ), '09:00'))
+          print('Live recent-upload reconciliation passed without uploading.')
           titles = india_trends(api)
           if not titles:
               print("::warning::No India trend metadata returned; evergreen fallback remains available.")
