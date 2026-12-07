@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 from datetime import datetime
-from run_bitslogic_reel import verify_channel, next_publish_time, category_for, LOCAL_TZ, CONFIG, parse_youtube_token, youtube_service, generate_script, india_trends, validate_script
+from run_bitslogic_reel import verify_channel, next_publish_time, category_for, LOCAL_TZ, CONFIG, parse_youtube_token, youtube_service, generate_script, india_trends, validate_script, slot_time_for_day, plan_scheduled_slot, slot_marker, remote_slot_exists
 
 class ValidationTests(unittest.TestCase):
     def channel(self, ids):
@@ -71,6 +71,34 @@ class ValidationTests(unittest.TestCase):
         api = MagicMock()
         api.videos.return_value.list.return_value.execute.return_value = {"items":[{"snippet":{"title":"GTA VI discussion"}}]}
         self.assertTrue(india_trends(api))
+        api.videos.return_value.insert.assert_not_called()
+
+    def test_two_hour_preparation_and_bounded_recovery(self):
+        from datetime import timedelta
+        for hour in (9,13,18):
+            slot = datetime(2027,1,1,hour,0,tzinfo=LOCAL_TZ)
+            self.assertEqual(plan_scheduled_slot(slot-timedelta(hours=2),slot,{}),slot)
+            late = plan_scheduled_slot(slot+timedelta(minutes=45),slot,{})
+            self.assertEqual(late,slot+timedelta(minutes=70))
+            self.assertEqual(category_for(slot), CONFIG["publish"]["slots"][(9,13,18).index(hour)]["category"])
+            self.assertIsNone(plan_scheduled_slot(slot+timedelta(hours=2),slot,{}))
+            self.assertIsNone(plan_scheduled_slot(slot+timedelta(days=1),slot,{}))
+            self.assertIsNone(plan_scheduled_slot(slot-timedelta(hours=3),slot,{}))
+            ledger = {"used":[{"video_id":"test","slot_for":slot.isoformat(),"scheduled_for":late.isoformat()}]}
+            self.assertIsNone(plan_scheduled_slot(slot+timedelta(minutes=50),slot,ledger))
+
+    def test_remote_slot_reconciliation(self):
+        slot = datetime(2027,1,1,9,0,tzinfo=LOCAL_TZ)
+        api = MagicMock()
+        api.channels.return_value.list.return_value.execute.return_value = {"items":[{"id":CONFIG["youtubeChannelId"],"contentDetails":{"relatedPlaylists":{"uploads":"UU-test"}}}]}
+        api.playlistItems.return_value.list.return_value.execute.return_value = {"items":[{"contentDetails":{"videoId":"test"}}]}
+        api.videos.return_value.list.return_value.execute.return_value = {"items":[{"id":"test","snippet":{"description":"Example\\n"+slot_marker(slot)}}]}
+        self.assertTrue(remote_slot_exists(api,slot))
+        api.videos.return_value.list.return_value.execute.return_value = {"items":[{"id":"test","snippet":{"description":"No marker"}}]}
+        self.assertFalse(remote_slot_exists(api,slot))
+        api.videos.return_value.list.return_value.execute.return_value = {"items":[]}
+        with self.assertRaises(RuntimeError):
+            remote_slot_exists(api,slot)
         api.videos.return_value.insert.assert_not_called()
 
 if __name__ == "__main__":
