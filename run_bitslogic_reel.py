@@ -52,6 +52,54 @@ def next_publish_time(now: datetime, bank: dict | None = None) -> datetime:
     raise RuntimeError("No available publication slot")
 
 
+def slot_time_for_day(now: datetime, requested: str) -> datetime:
+    if requested not in {x["time"] for x in CONFIG["publish"]["slots"]}:
+        raise RuntimeError("Invalid REEL_SLOT")
+    return datetime.combine(now.astimezone(LOCAL_TZ).date(), time.fromisoformat(requested), LOCAL_TZ)
+
+
+def plan_scheduled_slot(now: datetime, slot: datetime, bank: dict) -> datetime | None:
+    """Keep the original day/category; recover only within a bounded same-day window."""
+    local = now.astimezone(LOCAL_TZ)
+    slot = slot.astimezone(LOCAL_TZ)
+    if local.date() != slot.date() or slot.date() < date.fromisoformat(CONFIG["publish"]["notBefore"]):
+        return None
+    if slot_already_uploaded(bank, slot) or local < slot - timedelta(hours=2, minutes=5):
+        return None
+    if slot > local + timedelta(minutes=10):
+        return slot
+    # Allow a processing buffer and no catch-up more than two hours after the slot.
+    candidate = (local + timedelta(minutes=25)).replace(second=0, microsecond=0)
+    next_slots = [slot_time_for_day(local, x["time"]) for x in CONFIG["publish"]["slots"] if x["time"] > slot.strftime("%H:%M")]
+    if candidate.date() != slot.date() or candidate > slot + timedelta(hours=2):
+        return None
+    if next_slots and candidate > min(next_slots) - timedelta(minutes=45):
+        return None
+    return candidate
+
+
+def slot_marker(slot: datetime) -> str:
+    return "TechByteSlot:" + slot.astimezone(LOCAL_TZ).strftime("%Y-%m-%dT%H:%M") + "+05:30"
+
+
+def remote_slot_exists(youtube, slot: datetime) -> bool:
+    """Look at the verified channel's uploads before any retry. Fail closed on API errors."""
+    details = youtube.channels().list(part="contentDetails", mine=True, maxResults=50).execute(num_retries=2)
+    channels = details.get("items", [])
+    if len(channels) != 1 or channels[0].get("id") != CONFIG["youtubeChannelId"] or details.get("nextPageToken"):
+        raise RuntimeError("Cannot reconcile verified channel uploads; upload blocked.")
+    playlist = channels[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    page = youtube.playlistItems().list(part="contentDetails", playlistId=playlist, maxResults=50).execute(num_retries=2)
+    ids = [x["contentDetails"]["videoId"] for x in page.get("items", [])]
+    if not ids:
+        return False
+    videos = youtube.videos().list(part="snippet", id=",".join(ids)).execute(num_retries=2)
+    if {x["id"] for x in videos.get("items", [])} != set(ids):
+        raise RuntimeError("Cannot reconcile all recent channel uploads; upload blocked.")
+    marker = slot_marker(slot)
+    return any(marker in x.get("snippet", {}).get("description", "").splitlines() for x in videos.get("items", []))
+
+
 def category_for(target: datetime) -> str:
     return next(s["category"] for s in CONFIG["publish"]["slots"] if s["time"] == target.astimezone(LOCAL_TZ).strftime("%H:%M"))
 
@@ -193,7 +241,7 @@ def slot_already_uploaded(bank: dict, target: datetime) -> bool:
         if not isinstance(entry, dict) or not entry.get("video_id"):
             continue
         try:
-            uploaded_slot = datetime.fromisoformat(entry["scheduled_for"])
+            uploaded_slot = datetime.fromisoformat(entry.get("slot_for") or entry["scheduled_for"])
         except (KeyError, TypeError, ValueError):
             continue
         if uploaded_slot == target:
@@ -325,23 +373,27 @@ def main() -> int:
         print(f"No reel generated yet. First allowed preparation date is {first_generation_date.isoformat()} India time.")
         return 0
     bank = load_hook_bank()
-    if os.getenv("REEL_SLOT") and os.getenv("GITHUB_EVENT_NAME") == "schedule":
-        requested = os.environ["REEL_SLOT"]
-        target = datetime.combine(local_now.date(), time.fromisoformat(requested), LOCAL_TZ)
-        if slot_already_uploaded(bank, target):
-            print("Today's scheduled slot is already recorded; skipping.")
+    requested = os.getenv("REEL_SLOT", "").strip()
+    bounded = bool(requested) and os.getenv("GITHUB_EVENT_NAME") in ("schedule", "workflow_dispatch")
+    if bounded:
+        slot_at = slot_time_for_day(now, requested)
+        publish_at_local = plan_scheduled_slot(now, slot_at, bank)
+        if publish_at_local is None:
+            print("Slot already recorded, outside same-day recovery window, or too early; safely skipping.")
             return 0
-        if target <= local_now + timedelta(minutes=10):
-            raise RuntimeError("Scheduled run arrived too late for today's slot; refusing to schedule tomorrow accidentally.")
-    publish_at_local = next_publish_time(now, bank)
-    category = category_for(publish_at_local)
+    else:
+        slot_at = next_publish_time(now, bank)
+        publish_at_local = slot_at
+    category = category_for(slot_at)
     publish_at_utc = publish_at_local.astimezone(timezone.utc)
-    if slot_already_uploaded(bank, publish_at_utc):
-        print(f"A video has already been uploaded for {publish_at_local.isoformat()}.")
-        return 0
-    # Refresh before spending on content generation.
+    # Refresh before spending on generation, and reconcile prior successful-but-unrecorded uploads.
     youtube = youtube_service()
     verify_channel(youtube)
+    if remote_slot_exists(youtube, slot_at):
+        print("Original slot marker already exists on the verified YouTube channel; safely skipping.")
+        return 0
+    if publish_at_local != slot_at:
+        print(f"Recovering missed slot {slot_at.isoformat()} at {publish_at_local.isoformat()}.")
     print(f"Preparing a video for scheduled publication at {publish_at_local.isoformat()}.", flush=True)
     item, source_urls = generate_script(bank, category, india_trends(youtube))
     print(f"Generated topic: {item['topic']}")
@@ -369,6 +421,13 @@ def main() -> int:
         description = item["description"].strip() + "\n\nOriginal illustrated commentary; visuals are not actual gameplay. #Shorts"
         if "source" not in description.casefold():
             description += "\n\nSources:\n" + "\n".join(source_urls)
+        # Keep the marker even if a generated description is near the YouTube length limit.
+        description = description[:4800] + "\n\n" + slot_marker(slot_at)
+        if bounded:
+            revised = plan_scheduled_slot(datetime.now(timezone.utc), slot_at, bank)
+            if revised is None:
+                raise RuntimeError("Recovery window closed during rendering; upload blocked.")
+            publish_at_utc = revised.astimezone(timezone.utc)
         body = {
             "snippet": {
                 "title": item["title"][:100],
@@ -389,7 +448,7 @@ def main() -> int:
         upload = MediaFileUpload(str(output_path), mimetype="video/mp4", resumable=True)
         result = youtube.videos().insert(
             part="snippet,status", body=body, media_body=upload
-        ).execute(num_retries=5)
+        ).execute(num_retries=0)
         video_id = result.get("id")
         if not video_id:
             raise RuntimeError("YouTube API did not return a video ID.")
@@ -406,6 +465,7 @@ def main() -> int:
         "category": category,
         "video_id": video_id,
         "scheduled_for": publish_at_utc.isoformat(),
+        "slot_for": slot_at.astimezone(timezone.utc).isoformat(),
         "sources": source_urls,
     })
     bank_path = ROOT / "data" / "hook-bank.json"
