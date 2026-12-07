@@ -7,6 +7,7 @@ on:
       - '.github/workflows/main.yml'
       - '.github/workflows/daily-reel.yml'
       - 'run_bitslogic_reel.py'
+      - 'media_assets.py'
       - 'render_reel.py'
       - 'test_reel_validation.py'
       - 'config.json'
@@ -37,7 +38,7 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Run offline validation tests and compile
         run: |
-          python -m py_compile run_bitslogic_reel.py render_reel.py test_reel_validation.py
+          python -m py_compile run_bitslogic_reel.py render_reel.py media_assets.py test_reel_validation.py
           python -m unittest test_reel_validation.py -v
       - name: Validate complete Hindi script inventory
         run: |
