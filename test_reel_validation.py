@@ -134,6 +134,23 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 select_media_assets("GTA 6 and GTA 5", root)
 
+    def test_visual_track_writes_real_newlines_in_concat_list(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from media_assets import build_visual_track
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            video = root / "clip.mp4"
+            image = root / "image.jpg"
+            video.write_bytes(b"test")
+            image.write_bytes(b"test")
+            with patch("media_assets.subprocess.run"):
+                build_visual_track({"videos":[video], "images":[image]}, root / "out.mp4", root)
+            concat = (root / "visual-concat.txt").read_text(encoding="utf-8")
+            self.assertEqual(len(concat.splitlines()), 2)
+            self.assertNotIn("\\n", concat)
+
     def test_licensed_creator_gameplay_can_be_used(self):
         import json, tempfile
         from pathlib import Path
