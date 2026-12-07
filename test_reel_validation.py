@@ -101,5 +101,38 @@ class ValidationTests(unittest.TestCase):
             remote_slot_exists(api,slot)
         api.videos.return_value.insert.assert_not_called()
 
+    def test_media_requires_gameplay_and_licensed_image(self):
+        import json, tempfile
+        from pathlib import Path
+        from media_assets import select_media_assets
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "media/gameplay/gta6"
+            folder.mkdir(parents=True)
+            (folder / "own-recording.mp4").write_bytes(b"test")
+            licensed = root / "media/licensed"
+            licensed.mkdir(parents=True)
+            (licensed / "screenshot.jpg").write_bytes(b"test")
+            entry = {"path":"media/licensed/screenshot.jpg","games":["gta6"],"commercial_use":True,"license_url":"https://example.com/license","attribution":"Test creator"}
+            (licensed / "manifest.json").write_text(json.dumps({"assets":[entry]}))
+            selected = select_media_assets("GTA 6 and GTA 5", root)
+            self.assertEqual(len(selected["videos"]), 1)
+            self.assertEqual(len(selected["images"]), 1)
+
+    def test_media_fails_closed_without_license(self):
+        import tempfile
+        from pathlib import Path
+        from media_assets import select_media_assets
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "media/gameplay/gta6"
+            folder.mkdir(parents=True)
+            (folder / "own-recording.mp4").write_bytes(b"test")
+            licensed = root / "media/licensed"
+            licensed.mkdir(parents=True)
+            (licensed / "manifest.json").write_text('{"assets":[]}')
+            with self.assertRaises(RuntimeError):
+                select_media_assets("GTA 6 and GTA 5", root)
+
 if __name__ == "__main__":
     unittest.main()
