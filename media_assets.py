@@ -107,7 +107,7 @@ def build_visual_track(selection: dict, output: Path, workdir: Path) -> Path:
         segments.append(segment)
     concat = workdir / "visual-concat.txt"
     concat.write_text(
-        "".join("file '" + p.as_posix() + "'\\n" for p in segments),
+        "".join("file '" + p.as_posix() + "'\n" for p in segments),
         encoding="utf-8"
     )
     subprocess.run([
