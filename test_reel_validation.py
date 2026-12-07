@@ -134,5 +134,25 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 select_media_assets("GTA 6 and GTA 5", root)
 
+    def test_licensed_creator_gameplay_can_be_used(self):
+        import json, tempfile
+        from pathlib import Path
+        from media_assets import select_media_assets
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            licensed = root / "media/licensed"
+            licensed.mkdir(parents=True)
+            (licensed / "creator-clip.mp4").write_bytes(b"test")
+            (licensed / "licensed-image.jpg").write_bytes(b"test")
+            assets = [
+                {"path":"media/licensed/creator-clip.mp4","media_type":"video","games":["bgmi"],"commercial_use":True,"license_url":"https://example.com/video-license","attribution":"Creator — clip"},
+                {"path":"media/licensed/licensed-image.jpg","media_type":"image","games":["bgmi"],"commercial_use":True,"license_url":"https://example.com/image-license","attribution":"Image creator"}
+            ]
+            (licensed / "manifest.json").write_text(json.dumps({"assets":assets}))
+            selected = select_media_assets("BGMI, Free Fire and mobile gaming", root)
+            self.assertEqual([p.name for p in selected["videos"]], ["creator-clip.mp4"])
+            self.assertEqual([p.name for p in selected["images"]], ["licensed-image.jpg"])
+            self.assertTrue(any("Creator" in credit for credit in selected["credits"]))
+
 if __name__ == "__main__":
     unittest.main()
