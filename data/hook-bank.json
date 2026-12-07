@@ -31,6 +31,17 @@
         "https://www.w3.org/WAI/tutorials/images/",
         "https://www.w3.org/WAI/tutorials/images/decorative/"
       ]
+    },
+    {
+      "hook": "फ्री फायर में टीम के साथ खेलते समय सिर्फ तेज खेलना काफी नहीं है।",
+      "topic": "Free Fire team communication",
+      "category": "BGMI, Free Fire and mobile gaming",
+      "video_id": "qHZdOrpAWNs",
+      "scheduled_for": "2026-12-07T12:30:00+00:00",
+      "slot_for": "2026-12-07T12:30:00+00:00",
+      "sources": [
+        "https://ff.garena.com/en/faq/"
+      ]
     }
   ]
 }
