@@ -1,0 +1,21 @@
+name: TechByte Actions smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/techbyte-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm GitHub Actions can create and run a job
+        run: |
+          echo "GitHub Actions runner started successfully."
+          python --version
