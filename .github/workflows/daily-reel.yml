@@ -2,15 +2,24 @@ name: Daily Bitsnlogic YouTube Short
 
 on:
   schedule:
-    - cron: '0 3 * * *'
-    - cron: '0 7 * * *'
-    - cron: '0 12 * * *'
+    # IST primary preparation 07:00, 11:00, 16:00; recovery 09:30, 13:30, 18:30.
+    - cron: '30 1 * * *'
+    - cron: '30 5 * * *'
+    - cron: '30 10 * * *'
+    - cron: '0 4 * * *'
+    - cron: '0 8 * * *'
+    - cron: '0 13 * * *'
   workflow_dispatch:
     inputs:
       verify_only:
         description: Verify authenticated channel without uploading
         type: boolean
         default: true
+      slot:
+        description: Same-day slot for manual recovery (disable verify_only to upload)
+        type: choice
+        default: auto
+        options: [auto, '09:00', '13:00', '18:00']
 
 permissions:
   contents: write
@@ -58,7 +67,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_only
         id: reel
         env:
-          REEL_SLOT: ${{ github.event.schedule == '0 3 * * *' && '09:00' || github.event.schedule == '0 7 * * *' && '13:00' || github.event.schedule == '0 12 * * *' && '18:00' || '' }}
+          REEL_SLOT: ${{ github.event_name == 'workflow_dispatch' && (inputs.slot != 'auto' && inputs.slot || '') || (github.event.schedule == '30 1 * * *' || github.event.schedule == '0 4 * * *') && '09:00' || (github.event.schedule == '30 5 * * *' || github.event.schedule == '0 8 * * *') && '13:00' || (github.event.schedule == '30 10 * * *' || github.event.schedule == '0 13 * * *') && '18:00' || '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -91,4 +100,4 @@ jobs:
         run: |
           echo "::error::Reel workflow failed. Inspect failed step before retrying; check YouTube Studio for any already accepted upload."
           echo "### Reel workflow failed" >> "$GITHUB_STEP_SUMMARY"
-          echo "Check authentication scopes, free script inventory, schedule delay, and upload history before retrying." >> "$GITHUB_STEP_SUMMARY"
+          echo "Check authentication scopes, free script inventory, and YouTube Studio. Same-day recovery is bounded; do not manually reupload an accepted video." >> "$GITHUB_STEP_SUMMARY"
