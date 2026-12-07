@@ -407,7 +407,7 @@ def main() -> int:
         visual_path = temp_dir / "visual-track.mp4"
         script_path.write_text(item["narration"], encoding="utf-8")
         media_assets = select_media_assets(category, ROOT)
-        print(f"Selected {len(media_assets['videos'])} own gameplay video(s) and {len(media_assets['images'])} licensed image(s).", flush=True)
+        print(f"Selected {len(media_assets['videos'])} gameplay video(s) and {len(media_assets['images'])} licensed image(s).", flush=True)
         build_visual_track(media_assets, visual_path, temp_dir)
 
         voice = CONFIG["video"]["voice"]
@@ -421,7 +421,7 @@ def main() -> int:
         output_path = output_dir / f"bitslogic-{now.strftime('%Y%m%d-%H%M%S')}.mp4"
         render_reel_ffmpeg(str(visual_path), str(audio_path), str(output_path), str(captions_path))
 
-        description = item["description"].strip() + "\n\nGameplay: original recording by TechByte Daily. Licensed visual assets and credits:\n" + "\n".join(media_assets["credits"]) + "\n\n#Shorts"
+        description = item["description"].strip() + "\n\nGameplay footage and licensed visual asset credits:\n" + "\n".join(media_assets["credits"]) + "\n\n#Shorts"
         if "source" not in description.casefold():
             description += "\n\nSources:\n" + "\n".join(source_urls)
         # Keep the marker even if a generated description is near the YouTube length limit.
