@@ -28,7 +28,7 @@ def select_media_assets(category: str, root: Path) -> dict:
     except (ValueError, OSError) as exc:
         raise RuntimeError("Licensed media manifest is invalid; upload blocked.") from exc
 
-    licensed_videos, images = [], []
+    licensed_videos, images = [], []\n    credit_by_asset = {}
     for item in manifest.get("assets", []):
         if not isinstance(item, dict):
             continue
