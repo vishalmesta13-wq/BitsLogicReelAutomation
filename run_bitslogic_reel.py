@@ -21,6 +21,7 @@ from googleapiclient.http import MediaFileUpload
 from PIL import Image, ImageDraw, ImageFont
 
 from render_reel import render_reel_ffmpeg
+from media_assets import select_media_assets, build_visual_track
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
@@ -403,9 +404,11 @@ def main() -> int:
         script_path = temp_dir / "narration.txt"
         audio_path = temp_dir / "narration.mp3"
         captions_path = temp_dir / "captions.srt"
-        background_path = temp_dir / "background.png"
+        visual_path = temp_dir / "visual-track.mp4"
         script_path.write_text(item["narration"], encoding="utf-8")
-        make_background(item["title"], background_path)
+        media_assets = select_media_assets(category, ROOT)
+        print(f"Selected {len(media_assets['videos'])} own gameplay video(s) and {len(media_assets['images'])} licensed image(s).", flush=True)
+        build_visual_track(media_assets, visual_path, temp_dir)
 
         voice = CONFIG["video"]["voice"]
         subprocess.run(
@@ -416,9 +419,9 @@ def main() -> int:
         output_dir = ROOT / "out"
         output_dir.mkdir(exist_ok=True)
         output_path = output_dir / f"bitslogic-{now.strftime('%Y%m%d-%H%M%S')}.mp4"
-        render_reel_ffmpeg(str(background_path), str(audio_path), str(output_path), str(captions_path))
+        render_reel_ffmpeg(str(visual_path), str(audio_path), str(output_path), str(captions_path))
 
-        description = item["description"].strip() + "\n\nOriginal illustrated commentary; visuals are not actual gameplay. #Shorts"
+        description = item["description"].strip() + "\n\nGameplay: original recording by TechByte Daily. Licensed visual assets and credits:\n" + "\n".join(media_assets["credits"]) + "\n\n#Shorts"
         if "source" not in description.casefold():
             description += "\n\nSources:\n" + "\n".join(source_urls)
         # Keep the marker even if a generated description is near the YouTube length limit.
