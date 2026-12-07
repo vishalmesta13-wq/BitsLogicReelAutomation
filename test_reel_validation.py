@@ -92,7 +92,7 @@ class ValidationTests(unittest.TestCase):
         api = MagicMock()
         api.channels.return_value.list.return_value.execute.return_value = {"items":[{"id":CONFIG["youtubeChannelId"],"contentDetails":{"relatedPlaylists":{"uploads":"UU-test"}}}]}
         api.playlistItems.return_value.list.return_value.execute.return_value = {"items":[{"contentDetails":{"videoId":"test"}}]}
-        api.videos.return_value.list.return_value.execute.return_value = {"items":[{"id":"test","snippet":{"description":"Example\\n"+slot_marker(slot)}}]}
+        api.videos.return_value.list.return_value.execute.return_value = {"items":[{"id":"test","snippet":{"description":"Example\n"+slot_marker(slot)}}]}
         self.assertTrue(remote_slot_exists(api,slot))
         api.videos.return_value.list.return_value.execute.return_value = {"items":[{"id":"test","snippet":{"description":"No marker"}}]}
         self.assertFalse(remote_slot_exists(api,slot))
