@@ -1,46 +1,19 @@
 # TechByte Daily media assets
 
-The workflow uses real gameplay footage plus licensed supporting images. It skips a slot rather than publishing a text-only placeholder when required media is missing.
+The workflow prefers your own gameplay recordings and third-party clips with documented commercial-use permission. When no footage is available, it generates original gaming-tech illustration cards so the Hindi narration, subtitles and scheduled Short can still be rendered. These generated illustrations are not real gameplay and do not imitate a specific game.
 
-## Use your own gameplay
+## Add your own gameplay
 
-Copy your own MP4, MOV, M4V, WebM or MKV recordings into `media/gameplay/gta6/`, `gta5/`, `bgmi/`, `freefire/` or `tech/`.
+Copy MP4, MOV, M4V, WebM or MKV recordings into `media/gameplay/gta6/`, `gta5/`, `bgmi/`, `freefire/` or `tech/`.
 
-## Use another creator's gameplay
+## Add another creator's gameplay
 
-You may add a creator's clip only when you have permission or a license that clearly allows commercial reuse on YouTube and editing/derivative works. A Creative Commons label is not automatically sufficient: check the exact license conditions. Do not rip videos from YouTube or use downloaded Shorts/trailers without permission.
+Only use a creator clip when you have written permission or a license that clearly permits commercial YouTube reuse, editing and derivative works. Do not rip YouTube videos, Shorts, Twitch streams or trailers without permission.
 
-Place the permitted clip in `media/licensed/` and add a manifest entry. Example:
-
-```json
-{
-  "assets": [
-    {
-      "path": "media/licensed/creator-bgmi-clip.mp4",
-      "media_type": "video",
-      "games": ["bgmi"],
-      "commercial_use": true,
-      "license_url": "https://example.com/license-or-permission",
-      "attribution": "Creator name — video title"
-    },
-    {
-      "path": "media/licensed/bgmi-map-image.jpg",
-      "media_type": "image",
-      "games": ["bgmi"],
-      "commercial_use": true,
-      "license_url": "https://example.com/image-license",
-      "attribution": "Image creator / source"
-    }
-  ]
-}
-```
-
-For direct permission, use a link to the written permission record if available and keep the original message/email as proof. Only set `commercial_use` to true when the permission explicitly covers commercial YouTube use and editing.
+Place the permitted clip in `media/licensed/` and register it in `media/licensed/manifest.json` with its path, media type, matching game key, `commercial_use: true`, license/permission URL and attribution. Keep the original permission record. Credit does not replace permission.
 
 ## Supporting images
 
-Place JPG/JPEG/PNG/WebP images in `media/licensed/` and list each one in `media/licensed/manifest.json` with `media_type: "image"`, the matching game key, commercial-use permission, license URL and attribution.
+JPG/JPEG/PNG/WebP images with suitable commercial-use rights can be added to the manifest. When none are supplied, the workflow uses original generated graphics instead of blocking the scheduled video.
 
-The workflow checks manifest fields and file existence; it cannot independently verify whether the license is genuine or broad enough. Credit does not replace permission. Do not add third-party music unless it is separately cleared.
-
-Each Short combines up to two gameplay clips and two licensed images with Hindi narration and subtitles. If required media is missing, the upload is blocked.
+The workflow validates manifest fields and file existence; it cannot independently authenticate a license. Do not add third-party music unless separately cleared.
