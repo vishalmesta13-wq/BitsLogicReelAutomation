@@ -421,7 +421,14 @@ def main() -> int:
         output_path = output_dir / f"bitslogic-{now.strftime('%Y%m%d-%H%M%S')}.mp4"
         render_reel_ffmpeg(str(visual_path), str(audio_path), str(output_path), str(captions_path))
 
-        description = item["description"].strip() + "\n\nGameplay footage and licensed visual asset credits:\n" + "\n".join(media_assets["credits"]) + "\n\n#Shorts"
+        description = item["description"].strip()
+        if media_assets["credits"]:
+            description += "\n\nVisual asset credits:\n" + "\n".join(media_assets["credits"])
+        elif media_assets.get("use_original_visuals"):
+            description += "\n\nVisuals: Original TechByte Daily-generated gaming-tech illustrations; not gameplay footage."
+        else:
+            description += "\n\nGameplay footage: Original recording."
+        description += "\n\n#Shorts"
         if "source" not in description.casefold():
             description += "\n\nSources:\n" + "\n".join(source_urls)
         # Keep the marker even if a generated description is near the YouTube length limit.
