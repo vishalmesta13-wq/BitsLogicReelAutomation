@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/main.yml'
       - '.github/workflows/daily-reel.yml'
+      - '.github/workflows/render-reel.yml'
       - 'run_bitslogic_reel.py'
       - 'media_assets.py'
       - 'render_reel.py'
@@ -21,7 +22,7 @@ permissions:
 
 concurrency:
   group: techbyte-safe-validation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:
