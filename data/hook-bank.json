@@ -42,6 +42,17 @@
       "sources": [
         "https://ff.garena.com/en/faq/"
       ]
+    },
+    {
+      "hook": "जी टी ए सिक्स की खबर देखने से पहले एक छोटा टेस्ट कीजिए।",
+      "topic": "GTA VI announcement verification",
+      "category": "GTA 6 and GTA 5",
+      "video_id": "2kPsGUVKbfc",
+      "scheduled_for": "2026-12-08T07:30:00+00:00",
+      "slot_for": "2026-12-08T07:30:00+00:00",
+      "sources": [
+        "https://www.rockstargames.com/"
+      ]
     }
   ]
 }
