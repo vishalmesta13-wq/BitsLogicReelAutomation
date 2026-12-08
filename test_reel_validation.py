@@ -119,20 +119,31 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(len(selected["videos"]), 1)
             self.assertEqual(len(selected["images"]), 1)
 
-    def test_media_fails_closed_without_license(self):
+    def test_missing_gameplay_uses_original_visual_fallback(self):
         import tempfile
         from pathlib import Path
         from media_assets import select_media_assets
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            folder = root / "media/gameplay/gta6"
-            folder.mkdir(parents=True)
-            (folder / "own-recording.mp4").write_bytes(b"test")
-            licensed = root / "media/licensed"
-            licensed.mkdir(parents=True)
-            (licensed / "manifest.json").write_text('{"assets":[]}')
-            with self.assertRaises(RuntimeError):
-                select_media_assets("GTA 6 and GTA 5", root)
+            selected = select_media_assets("GTA 6 and GTA 5", root)
+            self.assertEqual(selected["videos"], [])
+            self.assertEqual(selected["images"], [])
+            self.assertTrue(selected["use_original_visuals"])
+
+    def test_original_visual_fallback_builds_without_external_assets(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from media_assets import build_visual_track
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch("media_assets.subprocess.run"):
+                build_visual_track({"videos": [], "images": []}, root / "out.mp4", root)
+            generated = list(root.glob("original-visual-*.jpg"))
+            self.assertEqual(len(generated), 3)
+            self.assertTrue(all(p.stat().st_size > 1000 for p in generated))
+            concat = (root / "visual-concat.txt").read_text(encoding="utf-8")
+            self.assertEqual(len(concat.splitlines()), 3)
 
     def test_visual_track_writes_real_newlines_in_concat_list(self):
         import tempfile
