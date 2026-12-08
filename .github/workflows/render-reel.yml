@@ -4,19 +4,25 @@ on:
   workflow_dispatch:
     inputs:
       background:
-        description: Repository path to a background image or video
-        required: true
+        description: Optional repository path to a background image or video
+        required: false
         type: string
-        default: assets/background.jpg
+        default: ""
       audio:
-        description: Repository path to an audio track
-        required: true
+        description: Optional repository path to an existing audio track
+        required: false
         type: string
-        default: assets/audio.mp3
+        default: ""
+      narration:
+        description: Hindi narration used when no audio file is supplied
+        required: false
+        type: string
+        default: "नमस्कार! आप देख रहे हैं TechByte Daily। आज हम गेमिंग और टेक्नोलॉजी की एक नई जानकारी आसान हिंदी में समझेंगे। ऐसी ही अपडेट के लिए चैनल को सब्सक्राइब करें।"
       subtitles:
         description: Optional repository path to an SRT subtitle file
         required: false
         type: string
+        default: ""
 
 permissions:
   contents: read
@@ -24,6 +30,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -33,35 +40,70 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install FFmpeg
+      - name: Install FFmpeg and Python dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes ffmpeg
+          sudo apt-get install --yes ffmpeg fonts-dejavu-core fonts-noto-core
+          python -m pip install --upgrade pip
+          python -m pip install Pillow edge-tts
 
-      - name: Render MP4
+      - name: Prepare background, narration and subtitles
         env:
           BACKGROUND: ${{ inputs.background }}
           AUDIO: ${{ inputs.audio }}
+          NARRATION: ${{ inputs.narration }}
           SUBTITLES: ${{ inputs.subtitles }}
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p out
 
-          [[ -f "$BACKGROUND" ]] || { echo "::error::Background file not found: $BACKGROUND"; exit 1; }
-          [[ -f "$AUDIO" ]] || { echo "::error::Audio file not found: $AUDIO"; exit 1; }
-
-          args=(--background "$BACKGROUND" --audio "$AUDIO" --output out/reel.mp4)
-          if [[ -n "$SUBTITLES" ]]; then
-            [[ -f "$SUBTITLES" ]] || { echo "::error::Subtitle file not found: $SUBTITLES"; exit 1; }
-            args+=(--subtitles "$SUBTITLES")
+          if [[ -z "$BACKGROUND" ]]; then
+            python -c "from pathlib import Path; from media_assets import _create_original_visual; _create_original_visual(Path('out/background.jpg'), 0)"
+            BACKGROUND="out/background.jpg"
+          elif [[ ! -f "$BACKGROUND" ]]; then
+            echo "::error::Background file not found: $BACKGROUND"
+            exit 1
           fi
 
+          if [[ -z "$AUDIO" ]]; then
+            if [[ -z "$NARRATION" ]]; then
+              echo "::error::Provide an audio file or Hindi narration text."
+              exit 1
+            fi
+            edge-tts --voice hi-IN-MadhurNeural --text "$NARRATION" --write-media out/narration.mp3 --write-subtitles out/captions.srt
+            AUDIO="out/narration.mp3"
+            if [[ -z "$SUBTITLES" ]]; then
+              SUBTITLES="out/captions.srt"
+            fi
+          elif [[ ! -f "$AUDIO" ]]; then
+            echo "::error::Audio file not found: $AUDIO"
+            exit 1
+          fi
+
+          if [[ -n "$SUBTITLES" && ! -f "$SUBTITLES" ]]; then
+            echo "::error::Subtitle file not found: $SUBTITLES"
+            exit 1
+          fi
+
+          {
+            echo "BACKGROUND=$BACKGROUND"
+            echo "AUDIO=$AUDIO"
+            echo "SUBTITLES=$SUBTITLES"
+          } >> "$GITHUB_ENV"
+
+      - name: Render MP4
+        run: |
+          args=(--background "$BACKGROUND" --audio "$AUDIO" --output out/reel.mp4)
+          if [[ -n "$SUBTITLES" ]]; then
+            args+=(--subtitles "$SUBTITLES")
+          fi
           python render_reel.py "${args[@]}"
 
       - name: Save rendered video
         uses: actions/upload-artifact@v4
         with:
-          name: reel-${{ github.run_id }}
+          name: techbyte-rendered-reel-${{ github.run_id }}
           path: out/reel.mp4
           if-no-files-found: error
           retention-days: 7
