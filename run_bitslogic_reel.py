@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time as time_module
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -250,6 +251,29 @@ def slot_already_uploaded(bank: dict, target: datetime) -> bool:
     return False
 
 
+def generate_hindi_audio(script_path: Path, audio_path: Path, captions_path: Path, voice: str) -> None:
+    """Retry transient Edge TTS/network failures without silently publishing silent video."""
+    command = [
+        "edge-tts", "--voice", voice, "--file", str(script_path),
+        "--write-media", str(audio_path), "--write-subtitles", str(captions_path),
+    ]
+    delays = (5, 12, 25)
+    for attempt in range(1, len(delays) + 2):
+        try:
+            subprocess.run(command, check=True, timeout=180)
+            if not audio_path.exists() or audio_path.stat().st_size == 0:
+                raise RuntimeError("Edge TTS returned without creating narration audio.")
+            if not captions_path.exists() or captions_path.stat().st_size == 0:
+                raise RuntimeError("Edge TTS returned without creating Hindi subtitles.")
+            print(f"Hindi narration generated successfully on attempt {attempt}.", flush=True)
+            return
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, RuntimeError) as exc:
+            if attempt > len(delays):
+                raise RuntimeError("Hindi narration failed after 4 attempts; upload blocked. Check Edge TTS availability.") from exc
+            print(f"Edge TTS attempt {attempt} failed; retrying in {delays[attempt - 1]} seconds.", flush=True)
+            time_module.sleep(delays[attempt - 1])
+
+
 def make_background(title: str, output: Path) -> None:
     width, height = 1080, 1920
     accent = [(56,189,248), (168,85,247), (34,197,94), (251,146,60)][hashlib.sha256(title.encode()).digest()[0] % 4]
@@ -411,11 +435,7 @@ def main() -> int:
         build_visual_track(media_assets, visual_path, temp_dir)
 
         voice = CONFIG["video"]["voice"]
-        subprocess.run(
-            ["edge-tts", "--voice", voice, "--file", str(script_path),
-             "--write-media", str(audio_path), "--write-subtitles", str(captions_path)],
-            check=True,
-        )
+        generate_hindi_audio(script_path, audio_path, captions_path, voice)
         output_dir = ROOT / "out"
         output_dir.mkdir(exist_ok=True)
         output_path = output_dir / f"bitslogic-{now.strftime('%Y%m%d-%H%M%S')}.mp4"
