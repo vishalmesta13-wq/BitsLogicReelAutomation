@@ -2,16 +2,16 @@ name: Daily Bitsnlogic YouTube Short
 
 on:
   schedule:
-    # IST primary preparation 07:00, 11:00, 16:00; recovery 09:30, 13:30, 18:30.
-    - cron: '30 1 * * *'
-    - cron: '30 5 * * *'
-    - cron: '30 10 * * *'
-    - cron: '0 4 * * *'
-    - cron: '0 5 * * *'
-    - cron: '0 8 * * *'
-    - cron: '0 9 * * *'
-    - cron: '0 13 * * *'
-    - cron: '0 14 * * *'
+    # IST primary preparation 07:07, 11:07, 16:07; recovery 09:37, 10:37, 13:37, 14:37, 18:37, 19:37. Staggered off the hour to reduce GitHub schedule congestion.
+    - cron: '37 1 * * *'
+    - cron: '37 5 * * *'
+    - cron: '37 10 * * *'
+    - cron: '7 4 * * *'
+    - cron: '7 5 * * *'
+    - cron: '7 8 * * *'
+    - cron: '7 9 * * *'
+    - cron: '7 13 * * *'
+    - cron: '7 14 * * *'
   workflow_dispatch:
     inputs:
       verify_only:
@@ -70,7 +70,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_only
         id: reel
         env:
-          REEL_SLOT: ${{ github.event_name == 'workflow_dispatch' && (inputs.slot != 'auto' && inputs.slot || '') || (github.event.schedule == '30 1 * * *' || github.event.schedule == '0 4 * * *' || github.event.schedule == '0 5 * * *') && '09:00' || (github.event.schedule == '30 5 * * *' || github.event.schedule == '0 8 * * *' || github.event.schedule == '0 9 * * *') && '13:00' || (github.event.schedule == '30 10 * * *' || github.event.schedule == '0 13 * * *' || github.event.schedule == '0 14 * * *') && '18:00' || '' }}
+          REEL_SLOT: ${{ github.event_name == 'workflow_dispatch' && (inputs.slot != 'auto' && inputs.slot || '') || (github.event.schedule == '37 1 * * *' || github.event.schedule == '7 4 * * *' || github.event.schedule == '7 5 * * *') && '09:00' || (github.event.schedule == '37 5 * * *' || github.event.schedule == '7 8 * * *' || github.event.schedule == '7 9 * * *') && '13:00' || (github.event.schedule == '37 10 * * *' || github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *') && '18:00' || '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
