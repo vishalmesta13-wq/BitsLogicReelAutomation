@@ -80,8 +80,10 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(plan_scheduled_slot(slot-timedelta(hours=2),slot,{}),slot)
             late = plan_scheduled_slot(slot+timedelta(minutes=45),slot,{})
             self.assertEqual(late,slot+timedelta(minutes=70))
+            self.assertEqual(plan_scheduled_slot(slot+timedelta(hours=1, minutes=38),slot,{}),slot+timedelta(hours=2, minutes=3))
+            self.assertEqual(plan_scheduled_slot(slot+timedelta(hours=2, minutes=30),slot,{}),slot+timedelta(hours=2, minutes=55))
             self.assertEqual(category_for(slot), CONFIG["publish"]["slots"][(9,13,18).index(hour)]["category"])
-            self.assertIsNone(plan_scheduled_slot(slot+timedelta(hours=2),slot,{}))
+            self.assertIsNone(plan_scheduled_slot(slot+timedelta(hours=3),slot,{}))
             self.assertIsNone(plan_scheduled_slot(slot+timedelta(days=1),slot,{}))
             self.assertIsNone(plan_scheduled_slot(slot-timedelta(hours=3),slot,{}))
             ledger = {"used":[{"video_id":"test","slot_for":slot.isoformat(),"scheduled_for":late.isoformat()}]}
