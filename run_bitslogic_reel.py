@@ -70,10 +70,10 @@ def plan_scheduled_slot(now: datetime, slot: datetime, bank: dict) -> datetime |
         return None
     if slot > local + timedelta(minutes=10):
         return slot
-    # Allow a processing buffer and no catch-up more than two hours after the slot.
+    # Allow a processing buffer and recover delayed GitHub schedule events up to three hours after the original slot.
     candidate = (local + timedelta(minutes=25)).replace(second=0, microsecond=0)
     next_slots = [slot_time_for_day(local, x["time"]) for x in CONFIG["publish"]["slots"] if x["time"] > slot.strftime("%H:%M")]
-    if candidate.date() != slot.date() or candidate > slot + timedelta(hours=2):
+    if candidate.date() != slot.date() or candidate > slot + timedelta(hours=3):
         return None
     if next_slots and candidate > min(next_slots) - timedelta(minutes=45):
         return None
