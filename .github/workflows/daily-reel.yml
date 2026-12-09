@@ -7,8 +7,11 @@ on:
     - cron: '30 5 * * *'
     - cron: '30 10 * * *'
     - cron: '0 4 * * *'
+    - cron: '0 5 * * *'
     - cron: '0 8 * * *'
+    - cron: '0 9 * * *'
     - cron: '0 13 * * *'
+    - cron: '0 14 * * *'
   workflow_dispatch:
     inputs:
       verify_only:
@@ -67,7 +70,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_only
         id: reel
         env:
-          REEL_SLOT: ${{ github.event_name == 'workflow_dispatch' && (inputs.slot != 'auto' && inputs.slot || '') || (github.event.schedule == '30 1 * * *' || github.event.schedule == '0 4 * * *') && '09:00' || (github.event.schedule == '30 5 * * *' || github.event.schedule == '0 8 * * *') && '13:00' || (github.event.schedule == '30 10 * * *' || github.event.schedule == '0 13 * * *') && '18:00' || '' }}
+          REEL_SLOT: ${{ github.event_name == 'workflow_dispatch' && (inputs.slot != 'auto' && inputs.slot || '') || (github.event.schedule == '30 1 * * *' || github.event.schedule == '0 4 * * *' || github.event.schedule == '0 5 * * *') && '09:00' || (github.event.schedule == '30 5 * * *' || github.event.schedule == '0 8 * * *' || github.event.schedule == '0 9 * * *') && '13:00' || (github.event.schedule == '30 10 * * *' || github.event.schedule == '0 13 * * *' || github.event.schedule == '0 14 * * *') && '18:00' || '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
