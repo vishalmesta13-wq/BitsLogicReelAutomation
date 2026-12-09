@@ -272,5 +272,89 @@
       "Mobile gaming"
     ],
     "language": "hi"
+  },
+  {
+    "topic": "How to verify a gaming update before sharing it",
+    "title": "Gaming Update मिला? पहले ये 3 चीज़ें जाँचें",
+    "language": "hi",
+    "category": "India gaming and technology trends",
+    "tags": [
+      "Gaming News",
+      "India Gaming",
+      "Fact Check"
+    ],
+    "hook": "गेमिंग अपडेट की खबर मिली है? शेयर करने से पहले तीन चीज़ें जाँचिए।",
+    "narration": "गेमिंग अपडेट की खबर मिली है? शेयर करने से पहले तीन चीज़ें जाँचिए। सबसे पहले तारीख देखिए, क्योंकि पुरानी पोस्ट को नया बताकर दोबारा फैलाया जा सकता है। दूसरा, गेम का नाम और आपका क्षेत्र जाँचिए। कई बार अपडेट अलग-अलग क्षेत्रों में अलग समय पर पहुँचता है। तीसरा, वही जानकारी गेम की आधिकारिक वेबसाइट या न्यूज़ पेज पर खोजिए। सिर्फ थंबनेल, कमेंट या किसी अनजान अकाउंट के स्क्रीनशॉट पर भरोसा मत कीजिए। अगर आधिकारिक घोषणा नहीं मिलती, तो खबर को पक्का बताने के बजाय अपुष्ट कहिए। इससे आपकी गेमिंग कम्युनिटी गलत जानकारी से बच सकती है।",
+    "description": "A practical checklist for checking gaming-update claims against official publisher announcements.\\n\\nSources:\\nhttps://www.rockstargames.com/newswire\\nhttps://www.battlegroundsmobileindia.com/\\nhttps://ff.garena.com/en/news/"
+  },
+  {
+    "topic": "Why game updates may arrive at different times",
+    "title": "आपके दोस्त को Game Update पहले क्यों मिला?",
+    "language": "hi",
+    "category": "India gaming and technology trends",
+    "tags": [
+      "Gaming Updates",
+      "Android",
+      "Mobile Gaming"
+    ],
+    "hook": "आपके दोस्त के फोन में गेम अपडेट आ गया, लेकिन आपके फोन में क्यों नहीं?",
+    "narration": "आपके दोस्त के फोन में गेम अपडेट आ गया, लेकिन आपके फोन में क्यों नहीं? हर अपडेट सभी खिलाड़ियों तक एक ही पल में पहुँचे, यह ज़रूरी नहीं है। गेम कंपनी अपडेट को चरणों में जारी कर सकती है, या अलग-अलग क्षेत्रों और डिवाइस के लिए उपलब्धता बदल सकती है। इसलिए किसी दूसरे खिलाड़ी का स्क्रीनशॉट देखकर यह मत मानिए कि आपका फोन खराब है। पहले Play Store या गेम की आधिकारिक वेबसाइट पर अपडेट देखें। अगर वहाँ अपडेट नहीं दिखता, तो अनजान APK डाउनलोड करने से बचें। थोड़ा इंतज़ार करना, गलत फाइल इंस्टॉल करने से बेहतर है।",
+    "description": "Google Play documents staged rollouts; check the publisher's official release information before installing files from elsewhere.\\n\\nSources:\\nhttps://support.google.com/googleplay/android-developer/answer/6346149\\nhttps://www.battlegroundsmobileindia.com/"
+  },
+  {
+    "topic": "How GTA V story mode differs from GTA Online",
+    "title": "GTA V Story Mode और GTA Online में क्या फर्क है?",
+    "language": "hi",
+    "category": "GTA 6 and GTA 5",
+    "tags": [
+      "GTA 5",
+      "GTA Online",
+      "Gaming"
+    ],
+    "hook": "GTA V और GTA Online एक ही चीज़ नहीं हैं।",
+    "narration": "GTA V और GTA Online एक ही चीज़ नहीं हैं। Story Mode में आप तय कहानी और उसके किरदारों के साथ खेलते हैं। मिशन और कहानी का आगे बढ़ना उसी single-player अनुभव का हिस्सा है। GTA Online अलग multiplayer दुनिया है, जहाँ खिलाड़ी ऑनलाइन जुड़कर गतिविधियों और मिशनों में हिस्सा लेते हैं। इसलिए किसी वीडियो में नई कार या ऑनलाइन इवेंट दिखे, तो उसे Story Mode का अपडेट समझना सही नहीं होगा। वीडियो का मोड और तारीख जाँचिए। Rockstar की आधिकारिक जानकारी से पुष्टि करें, तभी खबर आगे शेयर करें।",
+    "description": "Rockstar presents Grand Theft Auto V and GTA Online as distinct experiences; check the official product and support pages for current details.\\n\\nSources:\\nhttps://www.rockstargames.com/gta-v\\nhttps://support.rockstargames.com/"
+  },
+  {
+    "topic": "Where to check official GTA announcements",
+    "title": "GTA की असली खबर कहाँ मिलती है?",
+    "language": "hi",
+    "category": "GTA 6 and GTA 5",
+    "tags": [
+      "GTA 6",
+      "Rockstar Games",
+      "Gaming News"
+    ],
+    "hook": "GTA की हर वायरल पोस्ट Rockstar की खबर नहीं होती।",
+    "narration": "GTA की हर वायरल पोस्ट Rockstar की खबर नहीं होती। कोई पोस्ट नई रिलीज़ तारीख, ट्रेलर या फीचर का दावा करे, तो पहले उसका मूल स्रोत खोजिए। Rockstar Newswire पर कंपनी की घोषणाएँ और अपडेट मिलते हैं। पोस्ट की तारीख भी देखिए, क्योंकि पुरानी घोषणा को नए कैप्शन के साथ दोबारा साझा किया जा सकता है। अगर दावा सिर्फ किसी लीक अकाउंट या एडिट किए गए पोस्टर में है, तो उसे आधिकारिक पुष्टि मत कहिए। एक आसान नियम याद रखें: पहले स्रोत, फिर तारीख, उसके बाद ही शेयर।",
+    "description": "Use Rockstar's own Newswire and official game pages to distinguish company announcements from unverified posts.\\n\\nSources:\\nhttps://www.rockstargames.com/newswire\\nhttps://www.rockstargames.com/VI"
+  },
+  {
+    "topic": "How to protect a mobile gaming account from fake links",
+    "title": "BGMI और Free Fire Account को Fake Links से बचाएँ",
+    "language": "hi",
+    "category": "BGMI, Free Fire and mobile gaming",
+    "tags": [
+      "BGMI",
+      "Free Fire",
+      "Account Safety"
+    ],
+    "hook": "फ्री स्किन या डायमंड का लिंक आपके गेमिंग अकाउंट को खतरे में डाल सकता है।",
+    "narration": "फ्री स्किन या डायमंड का लिंक आपके गेमिंग अकाउंट को खतरे में डाल सकता है। कोई वेबसाइट अगर आपका पासवर्ड, OTP या लॉगिन कोड माँगे, तो रुक जाइए। इनाम का दावा करने के लिए अनजान पेज पर अकाउंट की जानकारी डालना सुरक्षित तरीका नहीं है। गेम के अंदर दिखने वाले आधिकारिक इवेंट और पब्लिशर की वेबसाइट से ही ऑफर जाँचें। अगर आपने गलती से जानकारी साझा कर दी है, तो तुरंत अपने जुड़े अकाउंट का पासवर्ड बदलें और सुरक्षा सेटिंग देखें। मुफ्त इनाम से पहले अपना अकाउंट सुरक्षित रखें।",
+    "description": "Garena publishes official news and support information; Google explains how to secure a Google Account.\\n\\nSources:\\nhttps://ff.garena.com/en/news/\\nhttps://support.google.com/accounts/answer/32040"
+  },
+  {
+    "topic": "How to read BGMI and Free Fire patch notes",
+    "title": "Game Update के Patch Notes पढ़ने का आसान तरीका",
+    "language": "hi",
+    "category": "BGMI, Free Fire and mobile gaming",
+    "tags": [
+      "BGMI Update",
+      "Free Fire",
+      "Patch Notes"
+    ],
+    "hook": "गेम अपडेट के बाद क्या बदला, यह जानने का सबसे अच्छा तरीका patch notes हैं।",
+    "narration": "गेम अपडेट के बाद क्या बदला, यह जानने का सबसे अच्छा तरीका patch notes हैं। इनमें कंपनी बताती है कि नए वर्ज़न में कौन से बदलाव शामिल हैं। पढ़ते समय तीन बातें देखें: अपडेट का वर्ज़न, जारी होने की तारीख और बदलाव किस मोड या फीचर पर लागू है। किसी पुराने वीडियो में दिखाया गया बदलाव आज के वर्ज़न में अलग हो सकता है। इसलिए BGMI या Free Fire से जुड़ी टिप आज़माने से पहले आधिकारिक अपडेट जानकारी देखिए। इससे गलत सेटिंग और पुरानी सलाह पर समय बर्बाद नहीं होगा।",
+    "description": "Check each publisher's official site and news feed for current game announcements and update information.\\n\\nSources:\\nhttps://www.battlegroundsmobileindia.com/\\nhttps://ff.garena.com/en/news/"
   }
 ]
