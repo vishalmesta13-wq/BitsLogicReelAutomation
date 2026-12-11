@@ -77,10 +77,10 @@ class ValidationTests(unittest.TestCase):
         from datetime import timedelta
         for hour in (9,13,18):
             slot = datetime(2027,1,1,hour,0,tzinfo=LOCAL_TZ)
-            self.assertEqual(plan_scheduled_slot(slot-timedelta(hours=2),slot,{}),slot)
-            # Primary GitHub cron runs 1h53 before publication; it must not be rejected as too early.
+            # The primary GitHub cron runs 1h53 before publication.
             self.assertEqual(plan_scheduled_slot(slot-timedelta(hours=1, minutes=53),slot,{}),slot)
-            self.assertIsNone(plan_scheduled_slot(slot-timedelta(hours=1, minutes=51),slot,{}))
+            self.assertIsNone(plan_scheduled_slot(slot-timedelta(hours=1, minutes=49),slot,{}))
+            self.assertIsNone(plan_scheduled_slot(slot-timedelta(hours=2),slot,{}))
             late = plan_scheduled_slot(slot+timedelta(minutes=45),slot,{})
             self.assertEqual(late,slot+timedelta(minutes=70))
             self.assertEqual(plan_scheduled_slot(slot+timedelta(hours=1, minutes=38),slot,{}),slot+timedelta(hours=2, minutes=3))
