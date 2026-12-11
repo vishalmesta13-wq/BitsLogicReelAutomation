@@ -66,7 +66,7 @@ def plan_scheduled_slot(now: datetime, slot: datetime, bank: dict) -> datetime |
     slot = slot.astimezone(LOCAL_TZ)
     if local.date() != slot.date() or slot.date() < date.fromisoformat(CONFIG["publish"]["notBefore"]):
         return None
-    if slot_already_uploaded(bank, slot) or local < slot - timedelta(hours=2, minutes=5):
+    if slot_already_uploaded(bank, slot) or local < slot - timedelta(hours=1, minutes=50):
         return None
     if slot > local + timedelta(minutes=10):
         return slot
