@@ -2,10 +2,10 @@ name: TechByte Daily - YouTube Shorts
 
 on:
   schedule:
-    # IST primary preparation 07:07, 11:07, 16:07; recovery 09:37, 10:37, 13:37, 14:37, 18:37, 19:37. Staggered off the hour to reduce GitHub schedule congestion.
-    - cron: '37 1 * * *'
-    - cron: '37 5 * * *'
-    - cron: '37 10 * * *'
+    # IST primary preparation 07:13, 11:13, 16:13; recovery 09:37, 10:37, 13:37, 14:37, 18:37, 19:37. Staggered off the hour to reduce GitHub schedule congestion.
+    - cron: '43 1 * * *'
+    - cron: '43 5 * * *'
+    - cron: '43 10 * * *'
     - cron: '7 4 * * *'
     - cron: '7 5 * * *'
     - cron: '7 8 * * *'
@@ -70,7 +70,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_only
         id: reel
         env:
-          REEL_SLOT: ${{ github.event_name == 'workflow_dispatch' && (inputs.slot != 'auto' && inputs.slot || '') || (github.event.schedule == '37 1 * * *' || github.event.schedule == '7 4 * * *' || github.event.schedule == '7 5 * * *') && '09:00' || (github.event.schedule == '37 5 * * *' || github.event.schedule == '7 8 * * *' || github.event.schedule == '7 9 * * *') && '13:00' || (github.event.schedule == '37 10 * * *' || github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *') && '18:00' || '' }}
+          REEL_SLOT: ${{ github.event_name == 'workflow_dispatch' && (inputs.slot != 'auto' && inputs.slot || '') || (github.event.schedule == '43 1 * * *' || github.event.schedule == '7 4 * * *' || github.event.schedule == '7 5 * * *') && '09:00' || (github.event.schedule == '43 5 * * *' || github.event.schedule == '7 8 * * *' || github.event.schedule == '7 9 * * *') && '13:00' || (github.event.schedule == '43 10 * * *' || github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *') && '18:00' || '' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
